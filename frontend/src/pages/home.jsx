@@ -1,48 +1,14 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useRef } from 'react';
 import withAuth from '../utils/withAuth';
 import { useNavigate } from 'react-router-dom';
-import "../styles/HomeComponent.css"; 
-import { 
-    Button, 
-    IconButton, 
-    TextField, 
-    Avatar, 
-    Menu, 
-    MenuItem, 
-    Box, 
-    Typography,
-    Tooltip,
-    Fade
-} from '@mui/material';
-import RestoreIcon from '@mui/icons-material/Restore';
-import VideoCallIcon from '@mui/icons-material/VideoCall';
-import VideocamIcon from '@mui/icons-material/Videocam';
-import VideocamOffIcon from '@mui/icons-material/VideocamOff';
-import MicIcon from '@mui/icons-material/Mic';
-import MicOffIcon from '@mui/icons-material/MicOff';
-import GraphicEqIcon from '@mui/icons-material/GraphicEq';
-import SpeedIcon from '@mui/icons-material/Speed';
-import SecurityIcon from '@mui/icons-material/Security';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ContentPasteIcon from '@mui/icons-material/ContentPaste';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import MenuIcon from '@mui/icons-material/Menu';
-import CloseIcon from '@mui/icons-material/Close';
-import LogoutIcon from '@mui/icons-material/Logout';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import SensorsIcon from '@mui/icons-material/Sensors';
-import ShuffleIcon from '@mui/icons-material/Shuffle';
-import SparklesIcon from '@mui/icons-material/AutoFixHigh';
 import { AuthContext } from '../contexts/AuthContext';
 
 function HomeComponent() {
     const navigate = useNavigate();
     const [meetingCode, setMeetingCode] = useState("");
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [profileAnchorEl, setProfileAnchorEl] = useState(null);
-    const isProfileMenuOpen = Boolean(profileAnchorEl);
+    const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+    const profileMenuRef = useRef(null);
 
     // Interactive Preview Equipment States
     const [isMicOn, setIsMicOn] = useState(true);
@@ -50,6 +16,7 @@ function HomeComponent() {
     const [copySuccess, setCopySuccess] = useState(false);
     const [currentTime, setCurrentTime] = useState("");
     const [greeting, setGreeting] = useState("Welcome back");
+    const [previewImgError, setPreviewImgError] = useState(false);
 
     const { handleLogout, userData } = useContext(AuthContext);
 
@@ -58,13 +25,13 @@ function HomeComponent() {
         const updateTimeAndGreeting = () => {
             const now = new Date();
             const hours = now.getHours();
-            
+
             if (hours < 12) setGreeting("Good morning");
             else if (hours < 18) setGreeting("Good afternoon");
             else setGreeting("Good evening");
 
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            setCurrentTime(timeStr);
+            const pad = (n) => String(n).padStart(2, '0');
+            setCurrentTime(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
         };
 
         updateTimeAndGreeting();
@@ -72,18 +39,21 @@ function HomeComponent() {
         return () => clearInterval(interval);
     }, []);
 
-    const handleProfileClick = (event) => {
-        setProfileAnchorEl(event.currentTarget);
-    };
-
-    const handleProfileClose = () => {
-        setProfileAnchorEl(null);
-    };
+    // Close profile dropdown on outside click
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+                setIsProfileMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const handleJoinVideoCall = (codeToJoin) => {
         const targetCode = typeof codeToJoin === 'string' ? codeToJoin : meetingCode;
         if (!targetCode || targetCode.trim() === "") return;
-        
+
         // Clean room code from full URLs if pasted directly
         const cleanCode = targetCode.trim().replace(/^https?:\/\/[^/]+\//, '').replace(/\s+/g, '-');
         navigate(`/${cleanCode}`);
@@ -136,438 +106,387 @@ function HomeComponent() {
         setTimeout(() => setCopySuccess(false), 2000);
     };
 
-    const toggleMenu = (e) => {
-        if (e) e.stopPropagation();
-        setIsMenuOpen(prev => !prev);
-    };
-
-    const closeMenu = () => {
-        setIsMenuOpen(false);
-    };
-
-    const firstLetter = (userData?.username || "U").charAt(0).toUpperCase();
+    const username = userData?.username || "Host";
+    const firstLetter = username.charAt(0).toUpperCase();
 
     return (
-        <div className="homeContainer lightTheme">
-            {/* Ambient Pastel Glow Mesh */}
-            <div className="ambientGlow glowCoral"></div>
-            <div className="ambientGlow glowSky"></div>
-            <div className="ambientGlow glowIris"></div>
-            <div className="lightPatternGrid"></div>
-
-            {/* Top Navigation Bar */}
-            <header className="navBar">
-                <div className="brandWrapper" onClick={() => navigate('/home')}>
-                    <div className="brandIconPod">
-                        <VideoCallIcon className="brandSvg" />
+        <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+            {/* Top Workspace Header */}
+            <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                    {/* Brand + Edition */}
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => navigate('/home')}
+                            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                        >
+                            <span className="w-8 h-8 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+                                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+                            </span>
+                            <span className="font-headline text-headline-sm text-on-surface">OmniMeet</span>
+                        </button>
+                        <span className="hidden sm:inline-flex font-mono text-mono-sm text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded border border-outline-variant">
+                            Studio v2.4
+                        </span>
                     </div>
-                    <div className="brandTitles">
-                        <h2 className="logoText">OmniMeet</h2>
-                        <span className="brandTagline">STUDIO SUITE</span>
-                    </div>
-                    <span className="versionPill">v2.4 Pro</span>
-                </div>
 
-                {/* Center Real-Time Indicators (Desktop) */}
-                <div className="navCenter desktopOnly">
-                    <div className="meshStatusPill">
-                        <span className="liveRadarDot"></span>
-                        <SensorsIcon className="meshIcon" />
-                        <span>Mesh Network Ready</span>
-                    </div>
-                    <div className="clockPill">
-                        <AccessTimeIcon className="clockIcon" />
-                        <span>{currentTime || '00:00:00'}</span>
-                    </div>
-                </div>
-
-                {/* Right Desktop Nav */}
-                <div className="navRight desktopNav">
-                    <button className="historyNavBtn" onClick={() => navigate("/history")}>
-                        <RestoreIcon className="historyIcon" />
-                        <span>History & Logs</span>
-                    </button>
-
-                    {userData && (
-                        <div className="userProfilePill">
-                            <IconButton onClick={handleProfileClick} className="avatarBtn" sx={{ p: 0 }}>
-                                <Avatar className="userAvatar">
-                                    {firstLetter}
-                                </Avatar>
-                            </IconButton>
-
-                            <Menu
-                                anchorEl={profileAnchorEl}
-                                open={isProfileMenuOpen}
-                                onClose={handleProfileClose}
-                                TransitionComponent={Fade}
-                                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                                className="profileMenu"
-                                sx={{
-                                    '& .MuiPaper-root': {
-                                        backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                                        backdropFilter: 'blur(20px)',
-                                        border: '1px solid rgba(226, 232, 240, 0.9)',
-                                        borderRadius: '20px',
-                                        minWidth: '240px',
-                                        marginTop: '10px',
-                                        boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.04)',
-                                        overflow: 'hidden',
-                                        color: '#0f172a'
-                                    }
-                                }}
-                            >
-                                <Box className="profileMenuHeader">
-                                    <span className="profileMenuLabel">Active Session</span>
-                                    <div className="profileUserRow">
-                                        <div className="onlineStatusDot"></div>
-                                        <Typography className="profileMenuUsername">
-                                            {userData.username}
-                                        </Typography>
-                                    </div>
-                                    <span className="profileUserEmail">P2P Mesh Verified</span>
-                                </Box>
-
-                                <MenuItem 
-                                    onClick={() => { handleProfileClose(); navigate("/history"); }}
-                                    className="profileMenuItem"
-                                >
-                                    <RestoreIcon fontSize="small" className="menuItemIcon" />
-                                    <span>Conference History</span>
-                                </MenuItem>
-
-                                <MenuItem 
-                                    onClick={() => { handleProfileClose(); handleLogout(); }} 
-                                    className="profileMenuItem logoutItem"
-                                >
-                                    <LogoutIcon fontSize="small" className="logoutSvg" />
-                                    <span>Sign Out & Disconnect</span>
-                                </MenuItem>
-                            </Menu>
+                    {/* Live System Telemetry + Clock */}
+                    <div className="hidden lg:flex items-center gap-4 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+                        <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-secondary"></span>
+                            <span className="font-mono text-mono-sm text-secondary">MESH READY • &lt;15ms</span>
                         </div>
-                    )}
-                </div>
+                        <span className="text-outline-variant">|</span>
+                        <span className="font-mono text-mono-md text-on-surface tabular-nums">{currentTime || '00:00:00'}</span>
+                    </div>
 
-                {/* Mobile Menu Icon */}
-                <div className="mobileMenuIconWrapper">
-                    <button 
-                        type="button" 
-                        onClick={toggleMenu} 
-                        className="mobileMenuButton" 
-                        aria-label="Toggle Navigation Menu"
+                    {/* Desktop Actions & Profile Dropdown */}
+                    <div className="hidden md:flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/history")}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change"
+                        >
+                            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">history</span>
+                            <span className="font-label text-label-lg">History &amp; Logs</span>
+                        </button>
+
+                        {userData && (
+                            <div className="relative" ref={profileMenuRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                                    aria-expanded={isProfileMenuOpen}
+                                    aria-haspopup="true"
+                                    className="inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change"
+                                >
+                                    <span className="relative w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md">
+                                        {firstLetter}
+                                        <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-surface-container-high"></span>
+                                    </span>
+                                    <span className="font-label text-label-md text-on-surface">{username}</span>
+                                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+                                </button>
+
+                                {isProfileMenuOpen && (
+                                    <div className="absolute right-0 mt-2 w-60 rounded-md bg-surface-container-high border border-outline-variant shadow-2xl p-2 z-40">
+                                        <div className="px-3 py-2 border-b border-outline-variant mb-1">
+                                            <p className="font-label text-label-lg text-on-surface truncate">{username}</p>
+                                            <p className="font-mono text-mono-sm text-secondary">Active Host Session</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setIsProfileMenuOpen(false); navigate("/history"); }}
+                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left transition-colors duration-state-change"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">auto_awesome</span>
+                                            <span>Conference History</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setIsProfileMenuOpen(false); handleLogout(); }}
+                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-error hover:bg-error-container/30 font-body text-body-md text-left transition-colors duration-state-change"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                                            <span>Sign Out &amp; Disconnect</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Mobile Drawer Toggle */}
+                    <button
+                        type="button"
+                        onClick={() => setIsMenuOpen(true)}
+                        aria-label="Open workspace menu"
+                        className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright"
                     >
-                        {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
+                        <span className="material-symbols-outlined text-[22px]">menu</span>
                     </button>
                 </div>
             </header>
 
-            {/* Mobile Slide-Over Drawer & Backdrop */}
-            {isMenuOpen && (
-                <>
-                    <div className="mobileDrawerBackdrop" onClick={closeMenu}></div>
-                    <div className="mobileDrawerPanel">
-                        <div className="drawerHeader">
-                            <div className="drawerBrand">
-                                <VideoCallIcon className="drawerBrandIcon" />
-                                <span>OmniMeet</span>
-                            </div>
-                            <button className="drawerCloseBtn" onClick={closeMenu} aria-label="Close menu">
-                                <CloseIcon />
-                            </button>
-                        </div>
-
-                        {userData && (
-                            <div className="drawerUserCard">
-                                <Avatar className="drawerAvatar">
-                                    {firstLetter}
-                                </Avatar>
-                                <div className="drawerUserInfo">
-                                    <span className="drawerUsername">{userData.username}</span>
-                                    <span className="drawerUserStatus">
-                                        <span className="dotGreen"></span> Online • Mesh Ready
-                                    </span>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="drawerNavList">
-                            <button 
-                                className="drawerNavItem" 
-                                onClick={() => { closeMenu(); handleStartInstantMeeting(); }}
-                            >
-                                <AutoAwesomeIcon className="itemIcon coral" />
-                                <span>Start Instant Meeting</span>
-                            </button>
-
-                            <button 
-                                className="drawerNavItem" 
-                                onClick={() => { closeMenu(); navigate("/history"); }}
-                            >
-                                <RestoreIcon className="itemIcon sky" />
-                                <span>Meeting History</span>
-                            </button>
-
-                            <div className="drawerTimeInfo">
-                                <AccessTimeIcon fontSize="small" />
-                                <span>Current Time: {currentTime || '00:00'}</span>
-                            </div>
-
-                            <button 
-                                className="drawerNavItem logoutNav" 
-                                onClick={() => { closeMenu(); handleLogout(); }}
-                            >
-                                <LogoutIcon className="itemIcon red" />
-                                <span>Logout</span>
-                            </button>
-                        </div>
-                    </div>
-                </>
-            )}
-
-            {/* Main Content Workspace */}
-            <main className="meetContainer">
-                
-                {/* Left Panel: Hero & Interactive Action Cards */}
-                <section className="leftPanel">
-                    
-                    {/* Greeting Badge */}
-                    <div className="greetingBadge">
-                        <SparklesIcon className="sparkleIcon" />
-                        <span className="greetingText">
-                            {greeting}, <strong className="usernameBold">{userData?.username || 'Host'}</strong>
-                        </span>
-                    </div>
-
-                    {/* Headline */}
-                    <h1 className="heroTitle">
-                        Crystal-Clear <br />
-                        <span className="heroGradientText">Video Collaboration.</span>
+            {/* Main Workspace */}
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col justify-center gap-6">
+                {/* Personalized Greeting */}
+                <section className="flex flex-col gap-1">
+                    <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                        {greeting}, {username}
                     </h1>
-
-                    <p className="heroSubtitle">
-                        Connect, present, and collaborate with zero-latency WebRTC peer streams, 
-                        AI spatial noise suppression, and enterprise-grade end-to-end encryption.
+                    <p className="font-body text-body-lg text-on-surface-variant">
+                        Start an instant WebRTC room or join an existing session by code.
                     </p>
-
-                    {/* Action Hub */}
-                    <div className="actionHub">
-                        
-                        {/* Instant Launch Card */}
-                        <div className="instantActionCard">
-                            <div className="actionCardLeft">
-                                <div className="actionBadge instantBadge">
-                                    <VideoCallIcon />
-                                </div>
-                                <div className="actionText">
-                                    <h3>Instant Conference</h3>
-                                    <p>Start a secure HD room in one click</p>
-                                </div>
-                            </div>
-                            <Button 
-                                onClick={handleStartInstantMeeting} 
-                                variant="contained" 
-                                className="instantLaunchBtn"
-                                startIcon={<AutoAwesomeIcon />}
-                            >
-                                New Meeting
-                            </Button>
-                        </div>
-
-                        {/* Join with Meeting Code Card */}
-                        <div className="joinMeetingCard">
-                            <div className="joinCardHeader">
-                                <div className="actionBadge joinBadge">
-                                    <SensorsIcon />
-                                </div>
-                                <div className="actionText">
-                                    <h3>Join with Meeting Code</h3>
-                                    <p>Enter an invitation code or paste direct URL</p>
-                                </div>
-                            </div>
-
-                            <div className="inputRow">
-                                <div className="inputFieldBox">
-                                    <TextField 
-                                        value={meetingCode}
-                                        onChange={e => setMeetingCode(e.target.value)}
-                                        onKeyDown={handleKeyPress}
-                                        placeholder="e.g. quantum-pulse-402"
-                                        variant="standard" 
-                                        className="styledTextField"
-                                        autoComplete="off"
-                                        InputProps={{
-                                            disableUnderline: true,
-                                            endAdornment: (
-                                                <div className="inputToolButtons">
-                                                    {meetingCode && (
-                                                        <Tooltip title={copySuccess ? "Copied!" : "Copy Code"}>
-                                                            <IconButton onClick={handleCopyCode} size="small" className="toolBtn">
-                                                                {copySuccess ? <CheckCircleIcon fontSize="inherit" color="success" /> : <ContentCopyIcon fontSize="inherit" />}
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                    )}
-                                                    <Tooltip title="Paste from Clipboard">
-                                                        <IconButton onClick={handlePasteClipboard} size="small" className="toolBtn">
-                                                            <ContentPasteIcon fontSize="inherit" />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                    <Tooltip title="Random Room ID">
-                                                        <IconButton onClick={handleGenerateToInput} size="small" className="toolBtn">
-                                                            <ShuffleIcon fontSize="inherit" />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                </div>
-                                            )
-                                        }}
-                                    />
-                                </div>
-
-                                <Button 
-                                    onClick={() => handleJoinVideoCall()} 
-                                    variant='contained' 
-                                    disabled={!meetingCode.trim()}
-                                    className={`joinActionBtn ${meetingCode.trim() ? 'active' : ''}`}
-                                    endIcon={<ArrowForwardIcon />}
-                                >
-                                    Join
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Bento Specs / Metric Highlights */}
-                    <div className="bentoSpecsRow">
-                        <div className="specItem">
-                            <div className="specIconWrapper speed">
-                                <SpeedIcon />
-                            </div>
-                            <div className="specInfo">
-                                <span className="specValue">&lt; 15ms</span>
-                                <span className="specLabel">Ultra-Low Latency</span>
-                            </div>
-                        </div>
-
-                        <div className="specDivider"></div>
-
-                        <div className="specItem">
-                            <div className="specIconWrapper shield">
-                                <SecurityIcon />
-                            </div>
-                            <div className="specInfo">
-                                <span className="specValue">P2P Mesh</span>
-                                <span className="specLabel">End-to-End Encrypted</span>
-                            </div>
-                        </div>
-
-                        <div className="specDivider"></div>
-
-                        <div className="specItem">
-                            <div className="specIconWrapper sound">
-                                <GraphicEqIcon />
-                            </div>
-                            <div className="specInfo">
-                                <span className="specValue">48kHz Audio</span>
-                                <span className="specLabel">AI Spatial Clarity</span>
-                            </div>
-                        </div>
-                    </div>
                 </section>
 
-                {/* Right Panel: Interactive Studio Display */}
-                <section className='rightPanel'>
-                    <div className="studioStageCard">
-                        
-                        {/* Live Studio Frame Header */}
-                        <div className="studioHeader">
-                            <div className="studioStatus">
-                                <span className="statusBeacon"></span>
-                                <span className="liveStatusText">OMNICORE STUDIO READY</span>
+                {/* Main Split Grid: Launch Hub + Pre-Flight Studio Preview */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    {/* Left: Meeting Launch & Join Hub (7 cols) */}
+                    <div className="lg:col-span-7 rounded-md bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col justify-between gap-6">
+                        <div className="flex flex-col gap-6">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-outline-variant">
+                                <div className="flex flex-col gap-1">
+                                    <h2 className="font-headline text-headline-sm text-on-surface">Instant Conference</h2>
+                                    <p className="font-body text-body-md text-on-surface-variant">
+                                        Generate a secure HD room and enter the pre-call lobby.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleStartInstantMeeting}
+                                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary-container text-on-primary-container hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change shrink-0"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">video_call</span>
+                                    <span className="font-label text-label-lg">New Meeting</span>
+                                </button>
                             </div>
-                            <div className="resolutionBadge">
-                                4K 60FPS HDR
+
+                            {/* Join with Meeting Code / URL */}
+                            <div className="flex flex-col gap-3">
+                                <label htmlFor="room-code-input" className="font-label text-label-md text-on-surface">
+                                    Join with Meeting Code or URL
+                                </label>
+                                <div className="flex flex-col sm:flex-row gap-3">
+                                    <div className="relative flex-1 flex items-center">
+                                        <input
+                                            id="room-code-input"
+                                            type="text"
+                                            value={meetingCode}
+                                            onChange={(e) => setMeetingCode(e.target.value)}
+                                            onKeyDown={handleKeyPress}
+                                            placeholder="e.g. quantum-pulse-402 or paste URL"
+                                            autoComplete="off"
+                                            className="w-full pl-3.5 pr-28 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-mono text-mono-md"
+                                        />
+                                        <div className="absolute right-2 flex items-center gap-1">
+                                            {meetingCode && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCopyCode}
+                                                    title={copySuccess ? "Copied!" : "Copy code"}
+                                                    aria-label="Copy room code"
+                                                    className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+                                                >
+                                                    <span className={`material-symbols-outlined text-[18px] ${copySuccess ? 'text-secondary' : ''}`}>
+                                                        {copySuccess ? 'check' : 'content_copy'}
+                                                    </span>
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={handlePasteClipboard}
+                                                title="Paste from clipboard"
+                                                aria-label="Paste from clipboard"
+                                                className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]">content_paste</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleGenerateToInput}
+                                                title="Generate random room ID"
+                                                aria-label="Generate random room ID"
+                                                className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]">shuffle</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleJoinVideoCall()}
+                                        disabled={!meetingCode.trim()}
+                                        className="px-6 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:border disabled:border-outline-variant disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-lg transition-colors duration-state-change inline-flex items-center justify-center gap-2"
+                                    >
+                                        <span>Join</span>
+                                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Interactive Viewport Chamber */}
-                        <div className="studioViewport">
-                            <img 
-                                src='/logo3.png' 
-                                alt="OmniMeet Studio Visual" 
-                                className="hologramGraphic"
-                            />
-
-                            {/* Floating Active Participant Tag */}
-                            <div className="floatingHoloTag tagTopLeft">
-                                <div className="participantAvatarMini">
-                                    {firstLetter}
-                                </div>
-                                <div className="participantDetails">
-                                    <span className="pName">{userData?.username || 'You (Host)'}</span>
-                                    <span className="pRole">Audio / Video Master</span>
-                                </div>
-                                <div className="audioWaveMini">
-                                    <span className="waveBar b1"></span>
-                                    <span className="waveBar b2"></span>
-                                    <span className="waveBar b3"></span>
-                                </div>
+                        {/* Capability Highlights Strip */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-outline-variant">
+                            <div className="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">speed</span>
+                                <span className="font-body text-body-sm text-on-surface">&lt;15ms Ultra-Low Latency</span>
                             </div>
-
-                            {/* Floating Mesh Quality Tag */}
-                            <div className="floatingHoloTag tagBottomRight">
-                                <span className="healthDot"></span>
-                                <span>Bitrate: 8.4 Mbps • Loss: 0.0%</span>
+                            <div className="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">shield_lock</span>
+                                <span className="font-body text-body-sm text-on-surface">P2P Mesh E2E Encrypted</span>
                             </div>
+                            <div className="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+                                <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">graphic_eq</span>
+                                <span className="font-body text-body-sm text-on-surface">48kHz AI Spatial Clarity</span>
+                            </div>
+                        </div>
+                    </div>
 
-                            {/* Ambient Rings */}
-                            <div className="orbitalRing inner"></div>
-                            <div className="orbitalRing outer"></div>
+                    {/* Right: Pre-Flight Studio Preview Widget (5 cols) */}
+                    <div className="lg:col-span-5 rounded-md bg-surface-container-low border border-outline-variant p-6 flex flex-col gap-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="font-title text-title-md text-on-surface">Pre-Flight Studio Preview</h2>
+                            <span className="font-mono text-mono-sm text-secondary bg-secondary-container/30 px-2.5 py-0.5 rounded-full">
+                                99.8% UPLINK
+                            </span>
                         </div>
 
-                        {/* Interactive Preflight Equipment Dock */}
-                        <div className="preflightDock">
-                            <div className="dockButtons">
-                                <Tooltip title={isMicOn ? "Microphone Live" : "Microphone Muted"}>
-                                    <button 
-                                        className={`dockToggleBtn ${isMicOn ? 'active' : 'muted'}`}
-                                        onClick={() => setIsMicOn(!isMicOn)}
-                                    >
-                                        {isMicOn ? <MicIcon /> : <MicOffIcon />}
-                                        <span>{isMicOn ? "Mic Live" : "Muted"}</span>
-                                    </button>
-                                </Tooltip>
+                        {/* Video Preview Stage */}
+                        <div className="relative rounded-md overflow-hidden bg-surface-container-lowest border border-outline-variant aspect-video flex items-center justify-center">
+                            {isCamOn ? (
+                                !previewImgError ? (
+                                    <img
+                                        src="https://lh3.googleusercontent.com/aida/ALJJyrAlf_uGk9egwK2dRllug8XYWW-3EkoPHMOHgiq2Z1CSHSxQEuFdFYffafc079tkcJ4vinh-fOEtMYZWdX26cX2DupRrbMkVxUoCTWjMpUnGoDo8DsO6O8xTIukZytE877xPSOcgZys7XiUUwf1AV9L_LYjcUKtD66ZacHx3SKxjwX8EeanuT7rX-pxBjSWkbzbJWKqSPj9VnySx0H3Wy3mUBImE0z54AwE7ravsB4Y_FMFd"
+                                        alt="Local studio camera preview"
+                                        className="w-full h-full object-cover"
+                                        onError={() => setPreviewImgError(true)}
+                                    />
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center gap-2 p-6 text-center">
+                                        <div className="w-16 h-16 rounded-full bg-primary-container/25 border border-primary/40 flex items-center justify-center font-headline text-headline-md text-primary">
+                                            {firstLetter}
+                                        </div>
+                                        <span className="font-mono text-mono-sm text-secondary">Camera Ready • 4K 60FPS</span>
+                                    </div>
+                                )
+                            ) : (
+                                <div className="flex flex-col items-center justify-center gap-2 p-6 text-center">
+                                    <div className="w-16 h-16 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-headline text-headline-md text-on-surface">
+                                        {firstLetter}
+                                    </div>
+                                    <span className="font-body text-body-sm text-on-surface-variant">Camera Off</span>
+                                </div>
+                            )}
 
-                                <Tooltip title={isCamOn ? "Camera Live" : "Camera Disabled"}>
-                                    <button 
-                                        className={`dockToggleBtn ${isCamOn ? 'active' : 'muted'}`}
-                                        onClick={() => setIsCamOn(!isCamOn)}
-                                    >
-                                        {isCamOn ? <VideocamIcon /> : <VideocamOffIcon />}
-                                        <span>{isCamOn ? "Cam Live" : "Cam Off"}</span>
-                                    </button>
-                                </Tooltip>
+                            {/* Local Identity Tag */}
+                            <div className="absolute top-3 left-3 px-2.5 py-1 rounded bg-surface-dim/85 border border-outline-variant flex items-center gap-2">
+                                <span className={`w-2 h-2 rounded-full ${isCamOn || isMicOn ? 'bg-secondary' : 'bg-outline'}`}></span>
+                                <span className="font-label text-label-sm text-on-surface">{username}</span>
                             </div>
 
-                            <div className="dockDivider"></div>
-
-                            <div className="dockVisualizer">
-                                <div className="visualizerHeader">
-                                    <GraphicEqIcon className="spectrumSvg" />
-                                    <span>Signal Active</span>
-                                </div>
-                                <div className="audioSpectrumBars">
-                                    <span className="specBar s1"></span>
-                                    <span className="specBar s2"></span>
-                                    <span className="specBar s3"></span>
-                                    <span className="specBar s4"></span>
-                                    <span className="specBar s5"></span>
-                                    <span className="specBar s6"></span>
-                                </div>
+                            {/* Live Audio Spectrum Indicator */}
+                            <div
+                                className="absolute bottom-3 right-3 px-2.5 py-1.5 rounded bg-surface-dim/85 border border-outline-variant flex items-end gap-1 h-7"
+                                aria-label={isMicOn ? "Audio signal active" : "Audio signal muted"}
+                            >
+                                {isMicOn ? (
+                                    <>
+                                        <span className="w-1 h-2 bg-secondary rounded-sm animate-pulse"></span>
+                                        <span className="w-1 h-4 bg-secondary rounded-sm animate-pulse"></span>
+                                        <span className="w-1 h-3 bg-secondary rounded-sm animate-pulse"></span>
+                                        <span className="w-1 h-2 bg-secondary/70 rounded-sm animate-pulse"></span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="w-1 h-1 bg-outline rounded-sm"></span>
+                                        <span className="w-1 h-1 bg-outline rounded-sm"></span>
+                                        <span className="w-1 h-1 bg-outline rounded-sm"></span>
+                                        <span className="w-1 h-1 bg-outline rounded-sm"></span>
+                                    </>
+                                )}
                             </div>
+                        </div>
+
+                        {/* Hardware Toggles */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsMicOn(!isMicOn)}
+                                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded border transition-colors duration-state-change ${
+                                    isMicOn
+                                        ? "bg-surface-container-high text-on-surface border-outline-variant hover:bg-surface-bright"
+                                        : "bg-error-container text-on-error-container border-error/40 hover:brightness-110"
+                                }`}
+                            >
+                                <span className={`material-symbols-outlined text-[18px] ${isMicOn ? 'text-secondary' : 'text-on-error-container'}`} aria-hidden="true">
+                                    {isMicOn ? 'mic' : 'mic_off'}
+                                </span>
+                                <span className="font-label text-label-md">{isMicOn ? 'Mic Live' : 'Mic Muted'}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setIsCamOn(!isCamOn)}
+                                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded border transition-colors duration-state-change ${
+                                    isCamOn
+                                        ? "bg-surface-container-high text-on-surface border-outline-variant hover:bg-surface-bright"
+                                        : "bg-error-container text-on-error-container border-error/40 hover:brightness-110"
+                                }`}
+                            >
+                                <span className={`material-symbols-outlined text-[18px] ${isCamOn ? 'text-secondary' : 'text-on-error-container'}`} aria-hidden="true">
+                                    {isCamOn ? 'videocam' : 'videocam_off'}
+                                </span>
+                                <span className="font-label text-label-md">{isCamOn ? 'Camera Live' : 'Camera Off'}</span>
+                            </button>
                         </div>
                     </div>
                 </section>
             </main>
+
+            {/* Mobile Navigation Drawer */}
+            {isMenuOpen && (
+                <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Workspace navigation">
+                    <div className="fixed inset-0 bg-surface-dim/80" onClick={() => setIsMenuOpen(false)}></div>
+                    <div className="fixed inset-y-0 right-0 w-72 bg-surface-container-high border-l border-outline-variant p-6 flex flex-col justify-between">
+                        <div className="flex flex-col gap-6">
+                            <div className="flex items-center justify-between">
+                                <span className="font-headline text-headline-sm text-on-surface">OmniMeet</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMenuOpen(false)}
+                                    aria-label="Close menu"
+                                    className="p-1.5 rounded text-on-surface-variant hover:text-on-surface"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">close</span>
+                                </button>
+                            </div>
+
+                            {userData && (
+                                <div className="rounded-md bg-surface-container p-4 border border-outline-variant flex items-center gap-3">
+                                    <span className="relative w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-lg shrink-0">
+                                        {firstLetter}
+                                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-surface-container"></span>
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="font-label text-label-lg text-on-surface truncate">{username}</p>
+                                        <p className="font-mono text-mono-sm text-secondary tabular-nums">Online • {currentTime || '00:00:00'}</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <nav className="flex flex-col gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => { setIsMenuOpen(false); handleStartInstantMeeting(); }}
+                                    className="w-full py-2.5 px-4 rounded bg-primary-container text-on-primary-container font-label text-label-lg text-left flex items-center gap-2.5"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">video_call</span>
+                                    <span>Start Instant Meeting</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setIsMenuOpen(false); navigate("/history"); }}
+                                    className="w-full py-2.5 px-4 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-lg text-left flex items-center gap-2.5"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+                                    <span>Meeting History</span>
+                                </button>
+                            </nav>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => { setIsMenuOpen(false); handleLogout(); }}
+                            className="w-full py-2.5 px-4 rounded bg-error-container/30 text-error font-label text-label-lg text-left flex items-center gap-2.5"
+                        >
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

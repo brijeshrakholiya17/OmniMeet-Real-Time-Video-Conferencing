@@ -1,72 +1,45 @@
-import React, { useEffect, useRef, useState, useContext } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import io from "socket.io-client";
-import { Badge, IconButton, TextField, Button, Tabs, Tab, Box, useTheme, useMediaQuery, Menu, MenuItem, Typography, Snackbar, Alert, Tooltip } from '@mui/material';
-import VideocamIcon from '@mui/icons-material/Videocam';
-import VideocamOffIcon from '@mui/icons-material/VideocamOff';
-import VideoCallIcon from '@mui/icons-material/VideoCall';
-import styles from "../styles/videoComponent.module.css";
-import CallEndIcon from '@mui/icons-material/CallEnd';
-import MicIcon from '@mui/icons-material/Mic';
-import MicOffIcon from '@mui/icons-material/MicOff';
-import ScreenShareIcon from '@mui/icons-material/ScreenShare';
-import StopScreenShareIcon from '@mui/icons-material/StopScreenShare';
-import ChatIcon from '@mui/icons-material/Chat';
-import CloseIcon from '@mui/icons-material/Close';
-import PeopleIcon from '@mui/icons-material/People';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import InfoIcon from '@mui/icons-material/Info';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ClosedCaptionIcon from '@mui/icons-material/ClosedCaption';
-import BrushIcon from '@mui/icons-material/Brush';
 import Whiteboard from '../components/Whiteboard';
 import server from '../environment';
-import axios from 'axios';
-import { AuthContext } from '../contexts/AuthContext';
 
 const server_url = server;
-
-// connections global variable removed to prevent cross-session leaks
 
 const peerConfigConnections = {
     "iceServers": [
         { "urls": "stun:stun.l.google.com:19302" }
     ]
-}
+};
 
 export default function VideoMeetComponent() {
     const router = useNavigate();
     const { url } = useParams();
 
-    var socketRef = useRef();
-    let socketIdRef = useRef();
-    let localVideoref = useRef();
-    let usernameMapRef = useRef({});
+    const socketRef = useRef();
+    const socketIdRef = useRef();
+    const localVideoref = useRef();
+    const usernameMapRef = useRef({});
     const connectionsRef = useRef({});
     const pendingICEQueue = useRef({});
 
-    let [videoAvailable, setVideoAvailable] = useState(true);
-    let [audioAvailable, setAudioAvailable] = useState(true);
+    const [video, setVideo] = useState(false);
+    const [audio, setAudio] = useState(false);
+    const [screen, setScreen] = useState(false);
 
-    let [video, setVideo] = useState(false);
-    let [audio, setAudio] = useState(false);
-    let [screen, setScreen] = useState(false);
+    const [showModal, setModal] = useState(false);
+    const [showParticipants, setShowParticipants] = useState(false);
+    const [showMeetingInfo, setShowMeetingInfo] = useState(false);
 
-    let [showModal, setModal] = useState(false);
-    let [showParticipants, setShowParticipants] = useState(false);
-    let [showMeetingInfo, setShowMeetingInfo] = useState(false);
+    const [messages, setMessages] = useState([]);
+    const [message, setMessage] = useState("");
+    const [newMessages, setNewMessages] = useState(0);
+    const [askForUsername, setAskForUsername] = useState(true);
+    const [username, setUsername] = useState("");
 
-    let [messages, setMessages] = useState([]);
-    let [message, setMessage] = useState("");
-    let [newMessages, setNewMessages] = useState(0);
-    let [askForUsername, setAskForUsername] = useState(true);
-    let [username, setUsername] = useState("");
-
-    let [currentTime, setCurrentTime] = useState(new Date());
-    let [copySuccess, setCopySuccess] = useState(false);
-    let [screenAvailable, setScreenAvailable] = useState(false);
+    const [currentTime, setCurrentTime] = useState(new Date());
+    const [copySuccess, setCopySuccess] = useState(false);
+    const [screenAvailable, setScreenAvailable] = useState(false);
 
     const [transcripts, setTranscripts] = useState([]);
     const [showTranscript, setShowTranscript] = useState(false);
@@ -74,46 +47,75 @@ export default function VideoMeetComponent() {
     const [currentCaption, setCurrentCaption] = useState({ username: "", text: "" });
     const captionTimeoutRef = useRef(null);
 
-    const startTimeRef = useRef(new Date());
-
     const [videos, setVideos] = useState([]);
-    const [sidebarWidth, setSidebarWidth] = useState(360);
+    const [sidebarWidth, setSidebarWidth] = useState(384);
     const [isDragging, setIsDragging] = useState(false);
 
     const [showWhiteboard, setShowWhiteboard] = useState(false);
     const whiteboardHistoryRef = useRef([]);
 
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-    const [moreAnchorEl, setMoreAnchorEl] = useState(null);
-    const handleMoreClick = (event) => setMoreAnchorEl(event.currentTarget);
-    const handleMoreClose = () => setMoreAnchorEl(null);
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [endCallMenuOpen, setEndCallMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+    const endCallMenuRef = useRef(null);
+    const meetingInfoRef = useRef(null);
 
     const [isHost, setIsHost] = useState(false);
-    const [endCallAnchorEl, setEndCallAnchorEl] = useState(null);
     const audioRecorderRef = useRef(null);
     const audioRef = useRef(audio);
+
+    const [snackbarOpen, setSnackbarOpen] = useState(false);
+    const [snackbarMsg, setSnackbarMsg] = useState("");
+    const [snackbarSeverity, setSnackbarSeverity] = useState("info");
+    const snackbarTimerRef = useRef(null);
+
+    const roomCode = url || window.location.pathname.split('/').pop();
 
     useEffect(() => {
         audioRef.current = audio;
     }, [audio]);
 
-    const handleEndCallClick = (event) => {
+    const triggerNotification = (msg, severity = "info") => {
+        setSnackbarMsg(msg);
+        setSnackbarSeverity(severity);
+        setSnackbarOpen(true);
+        if (snackbarTimerRef.current) clearTimeout(snackbarTimerRef.current);
+        snackbarTimerRef.current = setTimeout(() => setSnackbarOpen(false), 4000);
+    };
+
+    // Close popovers on outside click
+    useEffect(() => {
+        const handleOutsideClick = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setMoreMenuOpen(false);
+            }
+            if (endCallMenuRef.current && !endCallMenuRef.current.contains(e.target)) {
+                setEndCallMenuOpen(false);
+            }
+            if (meetingInfoRef.current && !meetingInfoRef.current.contains(e.target)) {
+                setShowMeetingInfo(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        return () => document.removeEventListener('mousedown', handleOutsideClick);
+    }, []);
+
+    const handleEndCallClick = () => {
         if (!isHost) {
             handleEndCall();
         } else {
-            setEndCallAnchorEl(event.currentTarget);
+            setEndCallMenuOpen((prev) => !prev);
+            setMoreMenuOpen(false);
         }
     };
-    const handleEndCallClose = () => {
-        setEndCallAnchorEl(null);
-    };
+
     const handleLeaveMeeting = () => {
-        handleEndCallClose();
+        setEndCallMenuOpen(false);
         handleEndCall();
     };
+
     const handleEndMeetingForAll = () => {
-        handleEndCallClose();
+        setEndCallMenuOpen(false);
         if (socketRef.current) {
             socketRef.current.emit("end-meeting-for-all");
         }
@@ -121,7 +123,7 @@ export default function VideoMeetComponent() {
     };
 
     useEffect(() => {
-        if (navigator.mediaDevices.getDisplayMedia) {
+        if (navigator.mediaDevices?.getDisplayMedia) {
             setScreenAvailable(true);
         }
 
@@ -151,10 +153,13 @@ export default function VideoMeetComponent() {
             if (captionTimeoutRef.current) {
                 clearTimeout(captionTimeoutRef.current);
             }
+            if (snackbarTimerRef.current) {
+                clearTimeout(snackbarTimerRef.current);
+            }
 
             pendingICEQueue.current = {};
         };
-    }, [])
+    }, []);
 
     // Auto-scroll transcripts
     useEffect(() => {
@@ -176,8 +181,6 @@ export default function VideoMeetComponent() {
             if (localStream && localStream.getAudioTracks().length > 0) {
                 const options = { mimeType: 'audio/webm;codecs=opus' };
                 try {
-                    // Standard browsers require passing a MediaStream to MediaRecorder.
-                    // We wrap the microphone track in a MediaStream to prevent TypeErrors.
                     const recordStream = new MediaStream([localStream.getAudioTracks()[0]]);
                     audioRecorderRef.current = new MediaRecorder(recordStream, options);
 
@@ -223,7 +226,7 @@ export default function VideoMeetComponent() {
 
         const handleMouseMove = (e) => {
             const newWidth = window.innerWidth - e.clientX;
-            const minWidth = 250;
+            const minWidth = 280;
             const maxWidth = window.innerWidth * 0.5;
             if (newWidth >= minWidth && newWidth <= maxWidth) {
                 setSidebarWidth(newWidth);
@@ -263,16 +266,6 @@ export default function VideoMeetComponent() {
         }
     }, [video, audio, askForUsername]);
 
-    const [snackbarOpen, setSnackbarOpen] = useState(false);
-    const [snackbarMsg, setSnackbarMsg] = useState("");
-    const [snackbarSeverity, setSnackbarSeverity] = useState("info");
-
-    const triggerNotification = (msg, severity = "info") => {
-        setSnackbarMsg(msg);
-        setSnackbarSeverity(severity);
-        setSnackbarOpen(true);
-    };
-
     const getPermissions = async () => {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: video, audio: audio });
@@ -284,7 +277,7 @@ export default function VideoMeetComponent() {
             setAudio(false);
             triggerNotification("Camera/Microphone access denied. Joined with audio/video placeholders.", "warning");
         }
-    }
+    };
 
     // --- MEETING MEDIA ATTACH LOGIC ---
     useEffect(() => {
@@ -318,7 +311,7 @@ export default function VideoMeetComponent() {
             console.warn("Failed to create dummy audio track:", e);
             return null;
         }
-    }
+    };
 
     const getBlackVideoTrack = () => {
         try {
@@ -335,7 +328,7 @@ export default function VideoMeetComponent() {
             console.warn("Failed to create dummy video track:", e);
             return null;
         }
-    }
+    };
 
     // --- MEDIA TOGGLE ---
     const updateMediaTrack = async (type) => {
@@ -381,7 +374,6 @@ export default function VideoMeetComponent() {
                 if (isVideo) setVideo(true); else setAudio(true);
 
                 if (socketRef.current) socketRef.current.emit(isVideo ? 'video-toggle' : 'audio-toggle', true);
-
             } else {
                 const dummyTrack = isVideo ? getBlackVideoTrack() : getSilentAudioTrack();
                 const oldTrack = isVideo
@@ -409,15 +401,14 @@ export default function VideoMeetComponent() {
 
                 if (socketRef.current) socketRef.current.emit(isVideo ? 'video-toggle' : 'audio-toggle', false);
             }
-
         } catch (e) {
             console.warn("Media device request denied or unavailable:", e);
             if (isVideo) setVideo(false); else setAudio(false);
             triggerNotification(`${isVideo ? "Camera" : "Microphone"} access denied. Switched to placeholder.`, "warning");
         }
-    }
+    };
 
-    // --- SCREEN SHARE LOGIC (FIXED) ---
+    // --- SCREEN SHARE LOGIC ---
     const getDislayMedia = () => {
         if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
             navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
@@ -428,7 +419,7 @@ export default function VideoMeetComponent() {
                     triggerNotification("Screen sharing cancelled.", "info");
                 });
         }
-    }
+    };
 
     const getDislayMediaSuccess = (stream) => {
         try {
@@ -481,7 +472,6 @@ export default function VideoMeetComponent() {
 
                     setVideo(true);
                     if (socketRef.current) socketRef.current.emit('video-toggle', true);
-
                 } catch (err) {
                     console.warn("Reverting to camera failed after screen share:", err);
                     setVideo(false);
@@ -491,7 +481,7 @@ export default function VideoMeetComponent() {
         } catch (e) {
             console.warn("Error processing screen share stream:", e);
         }
-    }
+    };
 
     const handleScreen = () => {
         if (!screen) {
@@ -499,13 +489,12 @@ export default function VideoMeetComponent() {
             getDislayMedia();
         } else {
             setScreen(false);
-            // Manually stopping the track triggers the 'onended' event defined above
             if (window.localStream) {
                 const screenTrack = window.localStream.getVideoTracks()[0];
                 if (screenTrack) screenTrack.stop();
             }
         }
-    }
+    };
 
     const handleEndCall = () => {
         try {
@@ -518,9 +507,10 @@ export default function VideoMeetComponent() {
         const rawToken = localStorage.getItem("token");
         const isGuest = !rawToken || rawToken === "null" || rawToken === "undefined";
         router("/post-call", { state: { meetingCode: url, isGuest } });
-    }
+    };
 
     const connect = async () => {
+        if (!username.trim()) return;
         setAskForUsername(false);
 
         if (!window.localStream) {
@@ -532,7 +522,7 @@ export default function VideoMeetComponent() {
             if (window.localStream.getVideoTracks().length > 0) {
                 window.localStream.removeTrack(window.localStream.getVideoTracks()[0]);
             }
-            window.localStream.addTrack(dummyVideo);
+            if (dummyVideo) window.localStream.addTrack(dummyVideo);
         }
 
         if (audio === false) {
@@ -540,10 +530,9 @@ export default function VideoMeetComponent() {
             if (window.localStream.getAudioTracks().length > 0) {
                 window.localStream.removeTrack(window.localStream.getAudioTracks()[0]);
             }
-            window.localStream.addTrack(dummyAudio);
+            if (dummyAudio) window.localStream.addTrack(dummyAudio);
         }
 
-        // Force MyCam to show stream
         setTimeout(() => {
             if (localVideoref.current) {
                 localVideoref.current.srcObject = window.localStream;
@@ -580,7 +569,6 @@ export default function VideoMeetComponent() {
                 }, 3500);
             }
         });
-
 
         socketRef.current.on('whiteboard-state', (state) => {
             whiteboardHistoryRef.current = state;
@@ -676,15 +664,15 @@ export default function VideoMeetComponent() {
                 console.warn("Error handling user-joined event:", err);
             }
         });
-    }
+    };
 
-    const handleSignal = async (fromId, message) => {
+    const handleSignal = async (fromId, msg) => {
         try {
             if (fromId === socketIdRef.current) return;
             const pc = connectionsRef.current[fromId];
             if (!pc || pc.connectionState === "closed" || pc.signalingState === "closed") return;
 
-            const signal = JSON.parse(message);
+            const signal = JSON.parse(msg);
             if (signal.sdp) {
                 await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp)).catch(e => console.warn(e));
 
@@ -736,18 +724,56 @@ export default function VideoMeetComponent() {
         } catch (err) {
             console.warn("Error in handleSignal:", err);
         }
-    }
+    };
 
     const addMessage = (data, sender, socketIdSender) => {
-        setMessages(prev => [...prev, { sender: sender, data: data }]);
-        if (socketIdSender !== socketIdRef.current) { setNewMessages(prev => prev + 1); }
+        setMessages(prev => [...prev, { sender: sender, data: data, timestamp: new Date() }]);
+        if (socketIdSender !== socketIdRef.current) {
+            setNewMessages(prev => prev + 1);
+        }
     };
-    const sendMessage = () => { socketRef.current.emit('chat-message', message, username); setMessage(""); }
-    const formatTime = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const toggleChat = () => { setModal(!showModal); setShowParticipants(false); setShowTranscript(false); setNewMessages(0); }
-    const toggleParticipants = () => { setShowParticipants(!showParticipants); setModal(false); setShowTranscript(false); }
-    const toggleTranscript = () => { setShowTranscript(!showTranscript); setModal(false); setShowParticipants(false); }
-    const handleCopyLink = () => { navigator.clipboard.writeText(window.location.href); setCopySuccess(true); setTimeout(() => setCopySuccess(false), 2000); }
+
+    const sendMessage = (e) => {
+        if (e) e.preventDefault();
+        if (!message.trim() || !socketRef.current) return;
+        socketRef.current.emit('chat-message', message, username);
+        setMessage("");
+    };
+
+    const formatClock = (date) => {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    };
+
+    const formatShortTime = (date) => {
+        if (!date) return "";
+        return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const toggleChat = () => {
+        setModal(!showModal);
+        setShowParticipants(false);
+        setShowTranscript(false);
+        setNewMessages(0);
+    };
+
+    const toggleParticipants = () => {
+        setShowParticipants(!showParticipants);
+        setModal(false);
+        setShowTranscript(false);
+    };
+
+    const toggleTranscript = () => {
+        setShowTranscript(!showTranscript);
+        setModal(false);
+        setShowParticipants(false);
+    };
+
+    const handleCopyLink = () => {
+        navigator.clipboard.writeText(window.location.href);
+        setCopySuccess(true);
+        setTimeout(() => setCopySuccess(false), 2000);
+    };
 
     const handleLocalStroke = (stroke) => {
         whiteboardHistoryRef.current.push(stroke);
@@ -759,217 +785,238 @@ export default function VideoMeetComponent() {
         whiteboardHistoryRef.current = newHistory;
     };
 
+    const isSidePanelOpen = showParticipants || showModal || showTranscript;
+    const initialLetter = username ? username.trim().charAt(0).toUpperCase() : "U";
+
+    const getGridClass = () => {
+        if (videos.length === 1) return "grid-cols-1";
+        if (videos.length <= 4) return "grid-cols-1 sm:grid-cols-2";
+        return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+    };
+
     return (
-        <div className={styles.meetRootContainer}>
+        <div className="min-h-screen bg-surface text-on-surface font-body antialiased">
             {askForUsername ? (
-                <div className={styles.lobbyStage}>
-                    {/* Ambient Glow Orbs */}
-                    <div className={styles.lobbyGlow1}></div>
-                    <div className={styles.lobbyGlow2}></div>
-                    <div className={styles.lobbyGridOverlay}></div>
+                /* =========================================================
+                   STATE 4A: PRE-CALL GREEN ROOM (LOBBY)
+                   ========================================================= */
+                <div className="min-h-screen flex flex-col justify-between px-4 py-4 sm:px-6 lg:px-8">
+                    {/* Top Room Context Header */}
+                    <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2.5">
+                            <span className="w-8 h-8 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+                                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+                            </span>
+                            <span className="font-headline text-headline-sm text-on-surface">OmniMeet</span>
+                        </div>
 
-                    <div className={styles.lobbyMainHub}>
-                        {/* Left Stage: Camera Preview */}
-                        <div className={styles.lobbyPreviewSide}>
-                            <div className={styles.previewHeader}>
-                                <div className={styles.previewLivePill}>
-                                    <span className={styles.pulseGreenDot}></span>
-                                    <span>AUDIO / VIDEO READY</span>
-                                </div>
-                                <span className={styles.previewRes}>1080P HD</span>
-                            </div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant max-w-[60vw]">
+                            <span className="font-label text-label-sm text-on-surface-variant shrink-0">ROOM</span>
+                            <span className="font-mono text-mono-md text-primary truncate">{roomCode}</span>
+                        </div>
+                    </header>
 
-                            <div className={styles.lobbyVideoFrame}>
+                    {/* Main Green Room Stage */}
+                    <main className="max-w-6xl w-full mx-auto my-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        {/* Left: Camera & Audio Preview Stage (7 cols) */}
+                        <div className="lg:col-span-7 flex flex-col gap-4">
+                            <div className="relative rounded-lg overflow-hidden bg-surface-container-lowest border border-outline-variant aspect-video flex items-center justify-center shadow-2xl">
                                 <video
-                                    className={styles.lobbyVideoPreview}
                                     ref={localVideoref}
                                     autoPlay
                                     muted
-                                    style={{ display: video ? 'block' : 'none' }}
+                                    className={`w-full h-full object-cover ${video ? 'block' : 'hidden'}`}
                                 />
+
                                 {!video && (
-                                    <div className={styles.lobbyCameraOffPlaceholder}>
-                                        <div className={styles.avatarCircleLobby}>
-                                            {username ? username.charAt(0).toUpperCase() : <AccountCircleIcon sx={{ fontSize: 60 }} />}
+                                    <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+                                        <div className="w-20 h-20 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-headline text-headline-lg text-on-surface">
+                                            {username.trim() ? (
+                                                initialLetter
+                                            ) : (
+                                                <span className="material-symbols-outlined text-[40px] text-on-surface-variant">person</span>
+                                            )}
                                         </div>
-                                        <p className={styles.camOffLabel}>Camera is currently turned off</p>
+                                        <p className="font-body text-body-md text-on-surface-variant">Camera is currently turned off</p>
                                     </div>
                                 )}
 
-                                {/* Floating Hardware Controls */}
-                                <div className={styles.lobbyFloatingControls}>
-                                    <Tooltip title={video ? "Disable Camera" : "Enable Camera"}>
-                                        <button
-                                            type="button"
-                                            onClick={() => updateMediaTrack('video')}
-                                            className={`${styles.lobbyMediaBtn} ${video ? styles.btnOn : styles.btnOff}`}
-                                        >
-                                            {video ? <VideocamIcon /> : <VideocamOffIcon />}
-                                            <span>{video ? "Cam On" : "Cam Off"}</span>
-                                        </button>
-                                    </Tooltip>
+                                {/* Top-Left Hardware Readiness Status */}
+                                <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-surface-dim/85 border border-outline-variant flex items-center gap-2">
+                                    <span className={`w-2 h-2 rounded-full ${video || audio ? 'bg-secondary' : 'bg-outline'}`}></span>
+                                    <span className="font-mono text-mono-sm text-on-surface tabular-nums">1080p HD • Audio / Video Ready</span>
+                                </div>
 
-                                    <Tooltip title={audio ? "Mute Microphone" : "Unmute Microphone"}>
-                                        <button
-                                            type="button"
-                                            onClick={() => updateMediaTrack('audio')}
-                                            className={`${styles.lobbyMediaBtn} ${audio ? styles.btnOn : styles.btnOff}`}
-                                        >
-                                            {audio ? <MicIcon /> : <MicOffIcon />}
-                                            <span>{audio ? "Mic On" : "Muted"}</span>
-                                        </button>
-                                    </Tooltip>
+                                {/* Anchored Hardware Controls */}
+                                <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => updateMediaTrack('audio')}
+                                        aria-label={audio ? "Mute microphone" : "Unmute microphone"}
+                                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border transition-colors duration-state-change ${
+                                            audio
+                                                ? "bg-surface-container-high/95 text-on-surface border-outline-variant hover:bg-surface-bright"
+                                                : "bg-error-container text-on-error-container border-error/40 hover:brightness-110"
+                                        }`}
+                                    >
+                                        <span className={`material-symbols-outlined text-[20px] ${audio ? 'text-secondary' : 'text-on-error-container'}`} aria-hidden="true">
+                                            {audio ? 'mic' : 'mic_off'}
+                                        </span>
+                                        <span className="font-label text-label-md">{audio ? 'Mic On' : 'Muted'}</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => updateMediaTrack('video')}
+                                        aria-label={video ? "Disable camera" : "Enable camera"}
+                                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border transition-colors duration-state-change ${
+                                            video
+                                                ? "bg-surface-container-high/95 text-on-surface border-outline-variant hover:bg-surface-bright"
+                                                : "bg-error-container text-on-error-container border-error/40 hover:brightness-110"
+                                        }`}
+                                    >
+                                        <span className={`material-symbols-outlined text-[20px] ${video ? 'text-secondary' : 'text-on-error-container'}`} aria-hidden="true">
+                                            {video ? 'videocam' : 'videocam_off'}
+                                        </span>
+                                        <span className="font-label text-label-md">{video ? 'Cam On' : 'Cam Off'}</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Right Stage: Setup Details & Join Form */}
-                        <div className={styles.lobbySetupSide}>
-                            <div className={styles.lobbyBrandPill}>
-                                <VideoCallIcon sx={{ color: '#FF453A', fontSize: 20 }} />
-                                <span>OmniMeet Studio Room</span>
-                            </div>
-
-                            <div className={styles.lobbyRoomDetails}>
-                                <h1 className={styles.lobbyHeading}>Ready to Connect?</h1>
-                                <p className={styles.lobbySub}>
-                                    Room: <strong className={styles.roomCodeBadge}>{url || window.location.pathname.split('/').pop()}</strong>
+                        {/* Right: Join Form (5 cols) */}
+                        <section className="lg:col-span-5 rounded-lg bg-surface-container border border-outline-variant p-6 sm:p-8 flex flex-col gap-6 shadow-2xl">
+                            <div className="flex flex-col gap-1.5">
+                                <h1 className="font-headline text-headline-md text-on-surface">Ready to Connect?</h1>
+                                <p className="font-body text-body-md text-on-surface-variant">
+                                    Verify your audio and video before entering{' '}
+                                    <span className="font-mono text-mono-md text-primary">{roomCode}</span>.
                                 </p>
                             </div>
 
-                            <div className={styles.lobbyFormBox}>
-                                <div className={styles.inputWrapperLobby}>
-                                    <label className={styles.lobbyInputLabel}>Display Name</label>
-                                    <TextField
-                                        className={styles.lobbyNameInput}
-                                        placeholder="Enter your full name"
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    if (username.trim()) connect();
+                                }}
+                                className="flex flex-col gap-5"
+                            >
+                                <label className="flex flex-col gap-1.5">
+                                    <span className="font-label text-label-md text-on-surface">Display Name</span>
+                                    <input
+                                        type="text"
                                         value={username}
-                                        onChange={e => setUsername(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === 'Enter' && username.trim()) { e.preventDefault(); connect(); } }}
-                                        variant="outlined"
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        placeholder="Enter your full name"
                                         autoComplete="off"
-                                        fullWidth
+                                        autoFocus
+                                        required
+                                        className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md"
                                     />
-                                </div>
-
-                                <Button
-                                    variant="contained"
-                                    onClick={connect}
-                                    disabled={!username.trim()}
-                                    className={styles.lobbyJoinBtn}
-                                    endIcon={<VideoCallIcon />}
-                                >
-                                    Join Meeting Now
-                                </Button>
-                            </div>
-
-                            <div className={styles.lobbySecurityFooter}>
-                                <span className={styles.secShield}>🔒</span>
-                                <span>End-to-End Encrypted WebRTC Session</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <div className={styles.meetVideoContainer}>
-                    <div className={styles.mainStage}>
-
-                        {/* Top Studio Bar */}
-                        <header className={styles.studioTopBar}>
-                            <div className={styles.topBarLeft}>
-                                <div className={styles.topBrandLogo}>
-                                    <div className={styles.brandIconMini}>
-                                        <VideoCallIcon fontSize="small" />
-                                    </div>
-                                    <span className={styles.brandTitleMini}>OmniMeet</span>
-                                </div>
+                                    <span className="font-body text-body-sm text-outline">
+                                        Required to join the room. Press Enter to connect.
+                                    </span>
+                                </label>
 
                                 <button
-                                    className={styles.meetingCodeChip}
-                                    onClick={() => setShowMeetingInfo(!showMeetingInfo)}
-                                    title="View Meeting Details"
+                                    type="submit"
+                                    disabled={!username.trim()}
+                                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change"
                                 >
-                                    <InfoOutlinedIcon fontSize="small" className={styles.infoSvg} />
-                                    <span className={styles.codeText}>{url || window.location.pathname.split('/').pop()}</span>
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+                                    <span className="font-label text-label-lg">Join Meeting Now</span>
                                 </button>
+                            </form>
+
+                            <div className="pt-4 border-t border-outline-variant flex items-center gap-2 text-on-surface-variant">
+                                <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">verified_user</span>
+                                <span className="font-body text-body-sm">End-to-End Encrypted WebRTC Session</span>
                             </div>
+                        </section>
+                    </main>
 
-                            <div className={styles.topBarCenter}>
-                                <div className={styles.telemetryBadge}>
-                                    <span className={styles.livePulseDot}></span>
-                                    <span>P2P Mesh • &lt; 15ms</span>
-                                </div>
-                            </div>
+                    <footer className="max-w-6xl w-full mx-auto text-center">
+                        <p className="font-mono text-mono-sm text-outline">WEBRTC PRE-CALL DIAGNOSTICS • 48KHZ OPUS</p>
+                    </footer>
+                </div>
+            ) : (
+                /* =========================================================
+                   STATE 4B: ACTIVE LIVE CALL WORKSPACE
+                   ========================================================= */
+                <div className="h-screen h-[100dvh] flex flex-col bg-surface-container-lowest overflow-hidden">
+                    {/* Top Studio Bar (Minimal & Non-Intrusive) */}
+                    <header className="h-14 px-4 sm:px-6 bg-surface border-b border-outline-variant flex items-center justify-between gap-4 z-30 shrink-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-7 h-7 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>
+                            </span>
+                            <span className="hidden sm:inline font-headline text-headline-sm text-on-surface">OmniMeet</span>
 
-                            <div className={styles.topBarRight}>
-                                <div className={styles.sessionClock}>
-                                    <span>{formatTime(currentTime)}</span>
-                                </div>
-                            </div>
-                        </header>
+                            {/* Clickable Room Code Chip -> Opens Meeting Info Popover */}
+                            <div className="relative" ref={meetingInfoRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMeetingInfo(prev => !prev)}
+                                    title="View Meeting Details"
+                                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change max-w-[45vw] sm:max-w-xs"
+                                >
+                                    <span className="font-mono text-mono-md text-primary truncate">{roomCode}</span>
+                                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">info</span>
+                                </button>
 
-                        {/* Video Grid & Content Area */}
-                        <div className={styles.mediaStageArea}>
-
-                            {/* Meeting Info Popup Card */}
-                            {showMeetingInfo && (
-                                <div className={styles.meetingInfoCard}>
-                                    <div className={styles.meetingInfoHeader}>
-                                        <h3>Meeting Information</h3>
-                                        <IconButton size="small" onClick={() => setShowMeetingInfo(false)} sx={{ color: '#000000 !important', '&:hover': { backgroundColor: '#E2E8F0' } }}>
-                                            <CloseIcon fontSize="small" />
-                                        </IconButton>
-                                    </div>
-                                    <div className={styles.infoSection}>
-                                        <span className={styles.infoLabel}>Direct Room URL</span>
-                                        <div className={styles.linkBox}>
-                                            <span className={styles.linkText}>{window.location.href}</span>
-                                            <IconButton size="small" onClick={handleCopyLink} sx={{ color: '#FF453A' }}>
-                                                <ContentCopyIcon fontSize="small" />
-                                            </IconButton>
+                                {showMeetingInfo && (
+                                    <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-md bg-surface-container-high border border-outline-variant shadow-2xl p-4 z-50 flex flex-col gap-3">
+                                        <div className="flex items-center justify-between">
+                                            <h2 className="font-title text-title-md text-on-surface">Meeting Information</h2>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowMeetingInfo(false)}
+                                                aria-label="Close meeting info"
+                                                className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-bright"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]">close</span>
+                                            </button>
                                         </div>
-                                        {copySuccess && <p className={styles.copySuccess}>Link copied to clipboard!</p>}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Floating Local PiP Video Widget - hidden on mobile when whiteboard is open */}
-                            {(!isMobile || !showWhiteboard) && (
-                                <div className={styles.localPipCard}>
-                                    <div className={styles.pipOverlayTop}>
-                                        <span className={styles.pipUserTag}>{username} (You)</span>
-                                        <div className={styles.pipMicIcon}>
-                                            {audio ? <MicIcon fontSize="inherit" sx={{ color: '#10B981' }} /> : <MicOffIcon fontSize="inherit" sx={{ color: '#FF453A' }} />}
-                                        </div>
-                                    </div>
-
-                                    <video
-                                        className={styles.localVideo}
-                                        ref={localVideoref}
-                                        autoPlay
-                                        muted
-                                        style={{ display: video ? 'block' : 'none' }}
-                                    />
-                                    {!video && (
-                                        <div className={styles.videoOffPlaceholder}>
-                                            <div className={styles.avatarPip}>
-                                                {username ? username.charAt(0).toUpperCase() : 'U'}
+                                        <div className="flex flex-col gap-1.5">
+                                            <span className="font-label text-label-sm text-on-surface-variant">Direct Room URL</span>
+                                            <div className="p-2.5 rounded bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant break-all">
+                                                {window.location.href}
                                             </div>
                                         </div>
-                                    )}
-                                </div>
-                            )}
+                                        <button
+                                            type="button"
+                                            onClick={handleCopyLink}
+                                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-md hover:brightness-110 transition-colors duration-state-change"
+                                        >
+                                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                                                {copySuccess ? 'check' : 'content_copy'}
+                                            </span>
+                                            <span>{copySuccess ? 'Link copied!' : 'Copy Link'}</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
 
-                            {/* Main Interactive Stage: Whiteboard or Video Grid */}
+                        {/* Telemetry & Session Clock */}
+                        <div className="flex items-center gap-3 shrink-0">
+                            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+                                <span className="w-2 h-2 rounded-full bg-secondary"></span>
+                                <span className="font-mono text-mono-sm text-secondary tabular-nums">P2P Mesh • &lt;15ms</span>
+                            </div>
+                            <span className="font-mono text-mono-md text-on-surface tabular-nums bg-surface-container-low px-3 py-1 rounded border border-outline-variant">
+                                {formatClock(currentTime)}
+                            </span>
+                        </div>
+                    </header>
+
+                    {/* Main Stage + Resizable Collaboration Side Panel */}
+                    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+                        {/* Main Video / Whiteboard Stage */}
+                        <main className="flex-1 relative p-3 sm:p-5 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
+                            {/* Stage Content: Whiteboard or Video Grid */}
                             {showWhiteboard ? (
-                                <div className={styles.whiteboardContainer}>
-                                    <button
-                                        className={styles.whiteboardTopRightCloseBtn}
-                                        onClick={() => setShowWhiteboard(false)}
-                                        title="Close Whiteboard"
-                                    >
-                                        <CloseIcon fontSize="small" />
-                                    </button>
+                                <div className="flex-1 min-h-0">
                                     <Whiteboard
                                         socket={socketRef.current}
                                         room={window.location.href}
@@ -981,528 +1028,621 @@ export default function VideoMeetComponent() {
                                     />
                                 </div>
                             ) : (
-                                <div className={styles.conferenceGrid}>
+                                <div className="flex-1 min-h-0 overflow-y-auto flex">
                                     {videos.length === 0 ? (
-                                        <div className={styles.singleParticipantStage}>
-                                            <div className={styles.soloStageCard}>
-                                                <div className={styles.soloSvgWrapper}>
-                                                    <VideoCallIcon sx={{ fontSize: 48, color: '#00F2FE' }} />
+                                        /* Solo Waiting State */
+                                        <div className="flex-1 flex items-center justify-center p-4">
+                                            <div className="max-w-md w-full rounded-lg bg-surface-container border border-outline-variant p-8 text-center flex flex-col items-center gap-5 shadow-2xl">
+                                                <div className="w-14 h-14 rounded-full bg-primary-container/20 border border-primary/30 flex items-center justify-center text-primary">
+                                                    <span className="material-symbols-outlined text-[28px]" aria-hidden="true">videocam</span>
                                                 </div>
-                                                <h2>You are in the meeting</h2>
-                                                <p>Share the link with teammates to start collaborating in real-time.</p>
-                                                <Button
-                                                    variant="contained"
+                                                <div className="flex flex-col gap-1.5">
+                                                    <h2 className="font-headline text-headline-sm text-on-surface">You are in the meeting</h2>
+                                                    <p className="font-body text-body-md text-on-surface-variant">
+                                                        Share the link with teammates to start collaborating in real-time.
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
                                                     onClick={handleCopyLink}
-                                                    startIcon={<ContentCopyIcon />}
-                                                    className={styles.copyInviteBtn}
+                                                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change"
                                                 >
-                                                    {copySuccess ? "Link Copied!" : "Copy Invite Link"}
-                                                </Button>
+                                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                                                        {copySuccess ? 'check' : 'content_copy'}
+                                                    </span>
+                                                    <span>{copySuccess ? "Link Copied!" : "Copy Invite Link"}</span>
+                                                </button>
                                             </div>
                                         </div>
                                     ) : (
-                                        videos.map((videoObj) => (
-                                            <div key={videoObj.socketId} className={styles.remoteVideoContainer}>
-                                                <div className={styles.userInfoOverlay}>
-                                                    <div className={styles.participantDot}></div>
-                                                    <span className={styles.usernameText}>{videoObj.username || "Participant"}</span>
-                                                </div>
+                                        /* Multi-Participant Video Grid */
+                                        <div className={`w-full grid ${getGridClass()} gap-4 auto-rows-fr`}>
+                                            {videos.map((videoObj) => {
+                                                const peerName = videoObj.username || "Participant";
+                                                const peerInitial = peerName.charAt(0).toUpperCase();
+                                                const isVideoOn = videoObj.videoEnabled !== false;
+                                                const isAudioOn = videoObj.audioEnabled !== false;
 
-                                                <div className={styles.micStatusOverlay}>
-                                                    {videoObj.audioEnabled !== false ?
-                                                        <MicIcon fontSize="small" sx={{ color: '#10B981' }} /> :
-                                                        <MicOffIcon fontSize="small" sx={{ color: '#FF453A' }} />
-                                                    }
-                                                </div>
+                                                return (
+                                                    <article
+                                                        key={videoObj.socketId}
+                                                        className="relative rounded-md overflow-hidden bg-surface-container border border-outline-variant flex flex-col items-center justify-center min-h-[200px]"
+                                                    >
+                                                        <video
+                                                            ref={(ref) => {
+                                                                if (ref && videoObj.stream) {
+                                                                    if (ref.srcObject !== videoObj.stream) ref.srcObject = videoObj.stream;
+                                                                }
+                                                            }}
+                                                            autoPlay
+                                                            playsInline
+                                                            className={`absolute inset-0 w-full h-full object-cover ${isVideoOn ? 'block' : 'hidden'}`}
+                                                        />
 
-                                                <video
-                                                    className={styles.remoteVideo}
-                                                    ref={ref => {
-                                                        if (ref && videoObj.stream) {
-                                                            if (ref.srcObject !== videoObj.stream) ref.srcObject = videoObj.stream;
-                                                        }
-                                                    }}
-                                                    autoPlay
-                                                    playsInline
-                                                    style={{ display: videoObj.videoEnabled !== false ? 'block' : 'none' }}
-                                                />
+                                                        {!isVideoOn && (
+                                                            <div className="flex flex-col items-center justify-center p-4 text-center">
+                                                                <div className="w-16 h-16 rounded-full bg-primary-container/25 border border-primary/40 flex items-center justify-center font-headline text-headline-md text-primary mb-2">
+                                                                    {peerInitial}
+                                                                </div>
+                                                                <span className="font-body text-body-sm text-on-surface-variant">
+                                                                    {peerName} (Camera Off)
+                                                                </span>
+                                                            </div>
+                                                        )}
 
-                                                <div className={styles.videoOffPlaceholder} style={{ display: videoObj.videoEnabled !== false ? 'none' : 'flex' }}>
-                                                    <div className={styles.avatarCircleRemote}>
-                                                        {(videoObj.username || "P").charAt(0).toUpperCase()}
-                                                    </div>
-                                                    <p className={styles.videoOffText}>{videoObj.username || "Participant"} (Camera Off)</p>
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Real-time Closed Captions Banner */}
-                            {currentCaption.text && (
-                                <div className={styles.captionsFloatingBanner}>
-                                    <span className={styles.captionSpeaker}>
-                                        {currentCaption.username}:
-                                    </span>
-                                    <span className={styles.captionContent}>{currentCaption.text}</span>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Floating Apple/Linear Style Control Dock */}
-                        <div className={styles.floatingControlDock}>
-                            {/* Camera Toggle */}
-                            <Tooltip title={video ? "Turn Camera Off" : "Turn Camera On"}>
-                                <button
-                                    onClick={() => updateMediaTrack('video')}
-                                    className={`${styles.dockActionBtn} ${video ? styles.dockActive : styles.dockMuted}`}
-                                >
-                                    {video ? <VideocamIcon /> : <VideocamOffIcon />}
-                                </button>
-                            </Tooltip>
-
-                            {/* Mic Toggle */}
-                            <Tooltip title={audio ? "Mute Microphone" : "Unmute Microphone"}>
-                                <button
-                                    onClick={() => updateMediaTrack('audio')}
-                                    className={`${styles.dockActionBtn} ${audio ? styles.dockActive : styles.dockMuted}`}
-                                >
-                                    {audio ? <MicIcon /> : <MicOffIcon />}
-                                </button>
-                            </Tooltip>
-
-                            {/* Desktop Additional Controls */}
-                            {!isMobile && (
-                                <>
-                                    {screenAvailable && (
-                                        <Tooltip title={screen ? "Stop Sharing Screen" : "Share Screen"}>
-                                            <button
-                                                onClick={handleScreen}
-                                                className={`${styles.dockActionBtn} ${screen ? styles.dockHighlightCyan : styles.dockNormal}`}
-                                            >
-                                                {screen ? <StopScreenShareIcon /> : <ScreenShareIcon />}
-                                            </button>
-                                        </Tooltip>
-                                    )}
-
-                                    <Tooltip title="Live Chat">
-                                        <Badge badgeContent={newMessages} color="error" className={styles.dockBadge}>
-                                            <button
-                                                onClick={toggleChat}
-                                                className={`${styles.dockActionBtn} ${showModal ? styles.dockHighlightCoral : styles.dockNormal}`}
-                                            >
-                                                <ChatIcon />
-                                            </button>
-                                        </Badge>
-                                    </Tooltip>
-
-                                    <Tooltip title="Participants Roster">
-                                        <button
-                                            onClick={toggleParticipants}
-                                            className={`${styles.dockActionBtn} ${showParticipants ? styles.dockHighlightCyan : styles.dockNormal}`}
-                                        >
-                                            <PeopleIcon />
-                                        </button>
-                                    </Tooltip>
-
-                                    <Tooltip title="Live Transcript">
-                                        <button
-                                            onClick={toggleTranscript}
-                                            className={`${styles.dockActionBtn} ${showTranscript ? styles.dockHighlightViolet : styles.dockNormal}`}
-                                        >
-                                            <ClosedCaptionIcon />
-                                        </button>
-                                    </Tooltip>
-
-                                    <Tooltip title="Interactive Whiteboard">
-                                        <button
-                                            onClick={() => setShowWhiteboard(!showWhiteboard)}
-                                            className={`${styles.dockActionBtn} ${showWhiteboard ? styles.dockHighlightCoral : styles.dockNormal}`}
-                                        >
-                                            <BrushIcon />
-                                        </button>
-                                    </Tooltip>
-                                </>
-                            )}
-
-                            {/* Mobile Three-Dots More Menu */}
-                            {isMobile && (
-                                <>
-                                    <button
-                                        onClick={handleMoreClick}
-                                        className={`${styles.dockActionBtn} ${moreAnchorEl ? styles.dockHighlightCyan : styles.dockNormal}`}
-                                        title="More Meeting Options"
-                                    >
-                                        <MoreVertIcon />
-                                    </button>
-                                    <Menu
-                                        anchorEl={moreAnchorEl}
-                                        open={Boolean(moreAnchorEl)}
-                                        onClose={handleMoreClose}
-                                        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-                                        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                                        PaperProps={{
-                                            elevation: 4,
-                                            sx: {
-                                                backgroundColor: '#FFFFFF !important',
-                                                border: '1.5px solid #E2E8F0 !important',
-                                                borderRadius: '20px !important',
-                                                padding: '8px !important',
-                                                minWidth: '230px !important',
-                                                boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04) !important',
-                                            }
-                                        }}
-                                        sx={{
-                                            '& .MuiMenuItem-root': {
-                                                borderRadius: '12px !important',
-                                                padding: '10px 14px !important',
-                                                margin: '3px 0 !important',
-                                                color: '#0F172A !important',
-                                                fontWeight: '600 !important',
-                                                fontSize: '0.9rem !important',
-                                                gap: '12px !important',
-                                                transition: 'all 0.15s ease !important',
-                                                '&:hover': {
-                                                    backgroundColor: '#F1F5F9 !important',
-                                                    color: '#0284C7 !important'
-                                                }
-                                            }
-                                        }}
-                                    >
-                                        {screenAvailable && (
-                                            <MenuItem onClick={() => { handleMoreClose(); handleScreen(); }}>
-                                                {screen ? <StopScreenShareIcon fontSize="small" sx={{ color: '#FF453A' }} /> : <ScreenShareIcon fontSize="small" sx={{ color: '#0284C7' }} />}
-                                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{screen ? 'Stop Sharing' : 'Share Screen'}</Typography>
-                                            </MenuItem>
-                                        )}
-                                        <MenuItem onClick={() => { handleMoreClose(); toggleChat(); }}>
-                                            <Badge badgeContent={newMessages} color="error">
-                                                <ChatIcon fontSize="small" sx={{ color: '#0284C7' }} />
-                                            </Badge>
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>Chat Room</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); toggleParticipants(); }}>
-                                            <PeopleIcon fontSize="small" sx={{ color: '#0284C7' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>Participants ({videos.length + 1})</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); toggleTranscript(); }}>
-                                            <ClosedCaptionIcon fontSize="small" sx={{ color: showTranscript ? '#FF453A' : '#7C3AED' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600, color: showTranscript ? '#FF453A' : '#0F172A' }}>Live Transcript</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); setShowWhiteboard(!showWhiteboard); }}>
-                                            <BrushIcon fontSize="small" sx={{ color: '#FF453A' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600, color: showWhiteboard ? '#FF453A' : '#0F172A' }}>Whiteboard</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); setShowMeetingInfo(true); }}>
-                                            <InfoOutlinedIcon fontSize="small" sx={{ color: '#0284C7' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>Meeting Info</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); handleCopyLink(); }}>
-                                            <ContentCopyIcon fontSize="small" sx={{ color: '#10B981' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{copySuccess ? 'Link Copied!' : 'Copy Meeting Link'}</Typography>
-                                        </MenuItem>
-                                    </Menu>
-                                </>
-                            )}
-
-                            {/* Desktop More Options */}
-                            {!isMobile && (
-                                <>
-                                    <Tooltip title="More Options">
-                                        <button
-                                            onClick={handleMoreClick}
-                                            className={`${styles.dockActionBtn} ${moreAnchorEl ? styles.dockActive : styles.dockNormal}`}
-                                        >
-                                            <MoreVertIcon />
-                                        </button>
-                                    </Tooltip>
-                                    <Menu
-                                        anchorEl={moreAnchorEl}
-                                        open={Boolean(moreAnchorEl)}
-                                        onClose={handleMoreClose}
-                                        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-                                        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                                        PaperProps={{
-                                            elevation: 4,
-                                            sx: {
-                                                backgroundColor: '#FFFFFF !important',
-                                                border: '1.5px solid #E2E8F0 !important',
-                                                borderRadius: '20px !important',
-                                                padding: '8px !important',
-                                                minWidth: '220px !important',
-                                                boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04) !important',
-                                            }
-                                        }}
-                                        sx={{
-                                            '& .MuiMenuItem-root': {
-                                                borderRadius: '12px !important',
-                                                padding: '10px 14px !important',
-                                                margin: '3px 0 !important',
-                                                color: '#0F172A !important',
-                                                fontWeight: '600 !important',
-                                                fontSize: '0.9rem !important',
-                                                gap: '12px !important',
-                                                transition: 'all 0.15s ease !important',
-                                                '&:hover': {
-                                                    backgroundColor: '#F1F5F9 !important',
-                                                    color: '#0284C7 !important'
-                                                }
-                                            }
-                                        }}
-                                    >
-                                        <MenuItem onClick={() => { handleMoreClose(); setShowMeetingInfo(true); }}>
-                                            <InfoOutlinedIcon fontSize="small" sx={{ color: '#0284C7' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>Meeting Details</Typography>
-                                        </MenuItem>
-                                        <MenuItem onClick={() => { handleMoreClose(); handleCopyLink(); }}>
-                                            <ContentCopyIcon fontSize="small" sx={{ color: '#10B981' }} />
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{copySuccess ? 'Link Copied!' : 'Copy Room Link'}</Typography>
-                                        </MenuItem>
-                                    </Menu>
-                                </>
-                            )}
-
-                            {/* End Call Button */}
-                            <Tooltip title="Leave Meeting">
-                                <button
-                                    onClick={handleEndCallClick}
-                                    className={styles.dockEndCallBtn}
-                                >
-                                    <CallEndIcon />
-                                    <span>Leave</span>
-                                </button>
-                            </Tooltip>
-
-                            {isHost && (
-                                <Menu
-                                    anchorEl={endCallAnchorEl}
-                                    open={Boolean(endCallAnchorEl)}
-                                    onClose={handleEndCallClose}
-                                    anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-                                    transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                                    PaperProps={{
-                                        elevation: 4,
-                                        sx: {
-                                            backgroundColor: '#FFFFFF !important',
-                                            border: '1.5px solid #E2E8F0 !important',
-                                            borderRadius: '20px !important',
-                                            padding: '8px !important',
-                                            minWidth: '210px !important',
-                                            boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04) !important',
-                                        }
-                                    }}
-                                    sx={{
-                                        '& .MuiMenuItem-root': {
-                                            borderRadius: '12px !important',
-                                            padding: '10px 14px !important',
-                                            margin: '3px 0 !important',
-                                            color: '#0F172A !important',
-                                            fontWeight: '700 !important',
-                                            fontSize: '0.9rem !important',
-                                            gap: '12px !important',
-                                            transition: 'all 0.15s ease !important',
-                                            '&:hover': {
-                                                backgroundColor: '#F1F5F9 !important'
-                                            }
-                                        }
-                                    }}
-                                >
-                                    <MenuItem onClick={handleLeaveMeeting}>
-                                        <Typography variant="body2" sx={{ fontWeight: 600 }}>Leave Meeting</Typography>
-                                    </MenuItem>
-                                    <MenuItem onClick={handleEndMeetingForAll} sx={{ color: '#FF453A !important', '&:hover': { backgroundColor: '#FFF1F2 !important' } }}>
-                                        <Typography variant="body2" sx={{ fontWeight: 800, color: '#FF453A' }}>End Call for All</Typography>
-                                    </MenuItem>
-                                </Menu>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* RESIZER & SIDEBAR CONTAINER */}
-                    {(showParticipants || showModal || showTranscript) && (
-                        <>
-                            <div className={styles.resizer} onMouseDown={handleMouseDown} />
-                            <div className={styles.sideBarContainer} style={{ width: `${sidebarWidth}px` }}>
-                                <div className={styles.sidebarTabWrapper}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                                        <Tabs
-                                            value={showModal ? 0 : showParticipants ? 1 : 2}
-                                            onChange={(e, val) => {
-                                                if (val === 0) {
-                                                    setModal(true); setShowParticipants(false); setShowTranscript(false); setNewMessages(0);
-                                                } else if (val === 1) {
-                                                    setModal(false); setShowParticipants(true); setShowTranscript(false);
-                                                } else {
-                                                    setModal(false); setShowParticipants(false); setShowTranscript(true);
-                                                }
-                                            }}
-                                            textColor="inherit"
-                                            variant="fullWidth"
-                                            sx={{
-                                                flex: 1,
-                                                '& .MuiTab-root': {
-                                                    color: '#64748B',
-                                                    fontSize: '0.85rem',
-                                                    fontWeight: 700,
-                                                    fontFamily: 'var(--font-heading)',
-                                                    textTransform: 'none',
-                                                    minHeight: '44px'
-                                                },
-                                                '& .Mui-selected': { color: '#0284C7 !important', fontWeight: 800 },
-                                                '& .MuiTabs-indicator': { backgroundColor: '#0284C7', height: '3px', borderRadius: '3px' }
-                                            }}
-                                        >
-                                            <Tab label={`Chat${newMessages > 0 ? ` (${newMessages})` : ''}`} />
-                                            <Tab label={`People (${videos.length + 1})`} />
-                                            <Tab label="Transcript" />
-                                        </Tabs>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => { setModal(false); setShowParticipants(false); setShowTranscript(false); }}
-                                            sx={{ color: '#000000 !important', ml: 0.5, p: 0.8, borderRadius: '50%', '&:hover': { backgroundColor: '#E2E8F0' } }}
-                                            title="Close Sidebar"
-                                        >
-                                            <CloseIcon fontSize="small" />
-                                        </IconButton>
-                                    </Box>
-                                </div>
-
-                                {/* Participants List */}
-                                {showParticipants && (
-                                    <div className={styles.sideBar}>
-                                        <div className={styles.sideBarHeader}>
-                                            <h3>Participants ({videos.length + 1})</h3>
-                                            <IconButton size="small" onClick={() => setShowParticipants(false)} sx={{ color: '#000000 !important', '&:hover': { backgroundColor: '#E2E8F0' } }} title="Close Participants">
-                                                <CloseIcon fontSize="small" />
-                                            </IconButton>
-                                        </div>
-                                        <div className={styles.participantsScrollList}>
-                                            <div className={styles.participantItem}>
-                                                <div className={styles.participantInfo}>
-                                                    <div className={styles.participantAvatar}>{username.charAt(0).toUpperCase()}</div>
-                                                    <div className={styles.participantDetailsCol}>
-                                                        <span className={styles.participantNameText}>{username} (You)</span>
-                                                        <span className={styles.participantRoleTag}>Host • Master Stream</span>
-                                                    </div>
-                                                </div>
-                                                <div className={styles.participantStatusIcon}>
-                                                    {audio ? <MicIcon fontSize="small" sx={{ color: '#10B981' }} /> : <MicOffIcon fontSize="small" sx={{ color: '#FF453A' }} />}
-                                                </div>
-                                            </div>
-                                            {videos.map((v) => (
-                                                <div key={v.socketId} className={styles.participantItem}>
-                                                    <div className={styles.participantInfo}>
-                                                        <div className={styles.participantAvatar}>{(v.username || "P").charAt(0).toUpperCase()}</div>
-                                                        <div className={styles.participantDetailsCol}>
-                                                            <span className={styles.participantNameText}>{v.username || "Participant"}</span>
-                                                            <span className={styles.participantRoleTag}>Peer Mesh Connected</span>
+                                                        <div className="absolute inset-x-0 bottom-0 z-10 p-3 bg-surface-dim/80 flex items-center justify-between gap-2">
+                                                            <div className="flex items-center gap-2 min-w-0">
+                                                                <span className="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+                                                                <span className="font-label text-label-md text-on-surface truncate">{peerName}</span>
+                                                            </div>
+                                                            <span
+                                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full shrink-0 ${
+                                                                    isAudioOn
+                                                                        ? 'bg-secondary-container/40 text-secondary'
+                                                                        : 'bg-error-container text-on-error-container'
+                                                                }`}
+                                                            >
+                                                                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                                                    {isAudioOn ? 'mic' : 'mic_off'}
+                                                                </span>
+                                                                <span className="font-label text-label-sm">
+                                                                    {isAudioOn ? 'Live' : 'Muted'}
+                                                                </span>
+                                                            </span>
                                                         </div>
-                                                    </div>
-                                                    <div className={styles.participantStatusIcon}>
-                                                        {v.audioEnabled !== false ? <MicIcon fontSize="small" sx={{ color: '#10B981' }} /> : <MicOffIcon fontSize="small" sx={{ color: '#FF453A' }} />}
-                                                    </div>
-                                                </div>
-                                            ))}
+                                                    </article>
+                                                );
+                                            })}
                                         </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Floating Local Self-View Picture-in-Picture (hidden on mobile when Whiteboard is open) */}
+                            <div
+                                className={`${
+                                    showWhiteboard ? 'hidden md:flex' : 'flex'
+                                } absolute top-4 right-4 sm:top-6 sm:right-6 w-36 sm:w-48 rounded-md overflow-hidden bg-surface-container-high border border-outline-variant shadow-2xl z-20 aspect-video items-center justify-center`}
+                            >
+                                <video
+                                    ref={localVideoref}
+                                    autoPlay
+                                    muted
+                                    className={`w-full h-full object-cover ${video ? 'block' : 'hidden'}`}
+                                />
+                                {!video && (
+                                    <div className="w-11 h-11 rounded-full bg-primary-container/25 border border-primary/40 flex items-center justify-center font-headline text-headline-sm text-primary">
+                                        {initialLetter}
                                     </div>
                                 )}
+                                <div className="absolute inset-x-0 bottom-0 px-2.5 py-1.5 bg-surface-dim/85 flex items-center justify-between gap-1">
+                                    <span className="font-label text-label-sm text-on-surface truncate">{username} (You)</span>
+                                    <span
+                                        className={`material-symbols-outlined text-[14px] shrink-0 ${audio ? 'text-secondary' : 'text-error'}`}
+                                        aria-hidden="true"
+                                    >
+                                        {audio ? 'mic' : 'mic_off'}
+                                    </span>
+                                </div>
+                            </div>
 
-                                {/* Chat Sidebar */}
-                                {showModal && (
-                                    <div className={styles.sideBar}>
-                                        <div className={styles.sideBarHeader}>
-                                            <h3>In-Call Messages</h3>
-                                            <IconButton size="small" onClick={() => setModal(false)} sx={{ color: '#000000 !important', '&:hover': { backgroundColor: '#E2E8F0' } }} title="Close Chat">
-                                                <CloseIcon fontSize="small" />
-                                            </IconButton>
+                            {/* Real-Time Live Closed Captions Banner */}
+                            {currentCaption.text && (
+                                <div className="mx-auto max-w-2xl w-full rounded-md bg-surface-container-high/95 border border-outline-variant px-4 py-2.5 shadow-2xl flex items-center gap-3 z-20 shrink-0">
+                                    <span className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">
+                                        CC
+                                    </span>
+                                    <p className="font-body text-body-md text-on-surface">
+                                        <span className="font-semibold text-primary">{currentCaption.username}:</span>{' '}
+                                        {currentCaption.text}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Primary In-Call Control Bar / Dock */}
+                            <div className="mx-auto rounded-full bg-surface-container border border-outline-variant px-3 py-2 shadow-2xl flex items-center gap-2 z-30 shrink-0">
+                                {/* Camera Toggle */}
+                                <button
+                                    type="button"
+                                    onClick={() => updateMediaTrack('video')}
+                                    title={video ? "Turn Camera Off" : "Turn Camera On"}
+                                    aria-label={video ? "Turn Camera Off" : "Turn Camera On"}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-state-change ${
+                                        video
+                                            ? "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                            : "bg-error-container text-on-error-container hover:brightness-110"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">
+                                        {video ? 'videocam' : 'videocam_off'}
+                                    </span>
+                                </button>
+
+                                {/* Mic Toggle */}
+                                <button
+                                    type="button"
+                                    onClick={() => updateMediaTrack('audio')}
+                                    title={audio ? "Mute Microphone" : "Unmute Microphone"}
+                                    aria-label={audio ? "Mute Microphone" : "Unmute Microphone"}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-state-change ${
+                                        audio
+                                            ? "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                            : "bg-error-container text-on-error-container hover:brightness-110"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">
+                                        {audio ? 'mic' : 'mic_off'}
+                                    </span>
+                                </button>
+
+                                {/* Desktop Controls */}
+                                {screenAvailable && (
+                                    <button
+                                        type="button"
+                                        onClick={handleScreen}
+                                        title={screen ? "Stop Sharing Screen" : "Share Screen"}
+                                        aria-label={screen ? "Stop Sharing Screen" : "Share Screen"}
+                                        className={`hidden sm:flex w-11 h-11 rounded-full items-center justify-center transition-colors duration-state-change ${
+                                            screen
+                                                ? "bg-secondary-container text-on-secondary-container"
+                                                : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">
+                                            {screen ? 'stop_screen_share' : 'present_to_all'}
+                                        </span>
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={toggleChat}
+                                    title="Live Chat"
+                                    aria-label="Toggle live chat"
+                                    className={`hidden sm:flex relative w-11 h-11 rounded-full items-center justify-center transition-colors duration-state-change ${
+                                        showModal
+                                            ? "bg-primary-container text-on-primary-container"
+                                            : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">chat</span>
+                                    {newMessages > 0 && (
+                                        <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-secondary text-on-secondary font-mono text-mono-sm flex items-center justify-center">
+                                            {newMessages}
+                                        </span>
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={toggleParticipants}
+                                    title="Participants Roster"
+                                    aria-label="Participants roster"
+                                    className={`hidden sm:flex w-11 h-11 rounded-full items-center justify-center transition-colors duration-state-change ${
+                                        showParticipants
+                                            ? "bg-primary-container text-on-primary-container"
+                                            : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">group</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={toggleTranscript}
+                                    title="Live Transcript"
+                                    aria-label="Live transcript"
+                                    className={`hidden sm:flex w-11 h-11 rounded-full items-center justify-center transition-colors duration-state-change ${
+                                        showTranscript
+                                            ? "bg-primary-container text-on-primary-container"
+                                            : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">subtitles</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowWhiteboard(!showWhiteboard)}
+                                    title="Interactive Whiteboard"
+                                    aria-label="Collaborative whiteboard"
+                                    className={`hidden sm:flex w-11 h-11 rounded-full items-center justify-center transition-colors duration-state-change ${
+                                        showWhiteboard
+                                            ? "bg-primary-container text-on-primary-container"
+                                            : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">draw</span>
+                                </button>
+
+                                {/* More Options (...) */}
+                                <div className="relative" ref={moreMenuRef}>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setMoreMenuOpen(prev => !prev); setEndCallMenuOpen(false); }}
+                                        title="More Options"
+                                        aria-label="More options"
+                                        className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-state-change ${
+                                            moreMenuOpen
+                                                ? "bg-primary-container text-on-primary-container"
+                                                : "bg-surface-container-high text-on-surface hover:bg-surface-bright"
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">more_horiz</span>
+                                    </button>
+
+                                    {moreMenuOpen && (
+                                        <div className="absolute bottom-14 right-0 w-60 rounded-md bg-surface-container-high border border-outline-variant shadow-2xl p-2 z-50 flex flex-col gap-0.5">
+                                            {/* Mobile-only items */}
+                                            {screenAvailable && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setMoreMenuOpen(false); handleScreen(); }}
+                                                    className="sm:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                                >
+                                                    <span className={`material-symbols-outlined text-[18px] ${screen ? 'text-error' : 'text-primary'}`}>
+                                                        {screen ? 'stop_screen_share' : 'present_to_all'}
+                                                    </span>
+                                                    <span>{screen ? 'Stop Sharing' : 'Share Screen'}</span>
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); toggleChat(); }}
+                                                className="sm:hidden w-full flex items-center justify-between px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="flex items-center gap-2.5">
+                                                    <span className="material-symbols-outlined text-[18px] text-primary">chat</span>
+                                                    <span>Chat Room</span>
+                                                </span>
+                                                {newMessages > 0 && (
+                                                    <span className="px-1.5 py-0.5 rounded-full bg-secondary text-on-secondary font-mono text-mono-sm">
+                                                        {newMessages}
+                                                    </span>
+                                                )}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); toggleParticipants(); }}
+                                                className="sm:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px] text-primary">group</span>
+                                                <span>Participants ({videos.length + 1})</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); toggleTranscript(); }}
+                                                className="sm:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px] text-primary">subtitles</span>
+                                                <span>Live Transcript</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); setShowWhiteboard(!showWhiteboard); }}
+                                                className="sm:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px] text-primary">draw</span>
+                                                <span>{showWhiteboard ? 'Close Whiteboard' : 'Whiteboard'}</span>
+                                            </button>
+
+                                            {/* Always visible items */}
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); setShowMeetingInfo(true); }}
+                                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">info</span>
+                                                <span>Meeting Details</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setMoreMenuOpen(false); handleCopyLink(); }}
+                                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md text-left"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                                                    {copySuccess ? 'check' : 'content_copy'}
+                                                </span>
+                                                <span>{copySuccess ? 'Link Copied!' : 'Copy Room Link'}</span>
+                                            </button>
                                         </div>
-                                        <div className={styles.chattingDisplay}>
+                                    )}
+                                </div>
+
+                                {/* Leave / Host End Call Menu */}
+                                <div className="relative pl-2 border-l border-outline-variant" ref={endCallMenuRef}>
+                                    <button
+                                        type="button"
+                                        onClick={handleEndCallClick}
+                                        title="Leave Meeting"
+                                        className="inline-flex items-center gap-2 px-4 h-11 rounded-full bg-error-container text-on-error-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change"
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">call_end</span>
+                                        <span className="hidden sm:inline">Leave</span>
+                                    </button>
+
+                                    {isHost && endCallMenuOpen && (
+                                        <div className="absolute bottom-14 right-0 w-52 rounded-md bg-surface-container-high border border-outline-variant shadow-2xl p-2 z-50 flex flex-col gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={handleLeaveMeeting}
+                                                className="w-full px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-label text-label-md text-left"
+                                            >
+                                                Leave Meeting
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleEndMeetingForAll}
+                                                className="w-full px-3 py-2 rounded bg-error-container text-on-error-container hover:brightness-110 font-label text-label-md text-left"
+                                            >
+                                                End Call for All
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </main>
+
+                        {/* Resizable & Tabbed Collaboration Side Panel */}
+                        {isSidePanelOpen && (
+                            <aside
+                                className="fixed inset-0 z-40 lg:static lg:z-auto w-full bg-surface border-t lg:border-t-0 lg:border-l border-outline-variant flex flex-col shrink-0"
+                                style={typeof window !== 'undefined' && window.innerWidth >= 1024 ? { width: `${sidebarWidth}px` } : undefined}
+                            >
+                                {/* Draggable Resize Handle (Desktop) */}
+                                <div
+                                    onMouseDown={handleMouseDown}
+                                    title="Drag to resize panel"
+                                    className="hidden lg:flex items-center justify-center w-2 absolute inset-y-0 -left-1 cursor-col-resize hover:bg-primary/40 transition-colors z-10"
+                                >
+                                    <span className="w-0.5 h-8 rounded-full bg-outline-variant"></span>
+                                </div>
+
+                                {/* Top Tab Bar */}
+                                <div className="px-4 h-14 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
+                                    <div className="flex items-center gap-1" role="tablist">
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={showModal}
+                                            onClick={() => { setModal(true); setShowParticipants(false); setShowTranscript(false); setNewMessages(0); }}
+                                            className={`px-3 py-1.5 rounded font-label text-label-md transition-colors duration-state-change ${
+                                                showModal
+                                                    ? "bg-surface-container-high text-on-surface"
+                                                    : "text-on-surface-variant hover:text-on-surface"
+                                            }`}
+                                        >
+                                            Chat{newMessages > 0 ? ` (${newMessages})` : ''}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={showParticipants}
+                                            onClick={() => { setModal(false); setShowParticipants(true); setShowTranscript(false); }}
+                                            className={`px-3 py-1.5 rounded font-label text-label-md transition-colors duration-state-change ${
+                                                showParticipants
+                                                    ? "bg-surface-container-high text-on-surface"
+                                                    : "text-on-surface-variant hover:text-on-surface"
+                                            }`}
+                                        >
+                                            People ({videos.length + 1})
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={showTranscript}
+                                            onClick={() => { setModal(false); setShowParticipants(false); setShowTranscript(true); }}
+                                            className={`px-3 py-1.5 rounded font-label text-label-md transition-colors duration-state-change ${
+                                                showTranscript
+                                                    ? "bg-surface-container-high text-on-surface"
+                                                    : "text-on-surface-variant hover:text-on-surface"
+                                            }`}
+                                        >
+                                            Transcript
+                                        </button>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setModal(false); setShowParticipants(false); setShowTranscript(false); }}
+                                        aria-label="Close side panel"
+                                        className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">close</span>
+                                    </button>
+                                </div>
+
+                                {/* Tab 1: In-Call Chat */}
+                                {showModal && (
+                                    <div className="flex-1 flex flex-col justify-between p-4 gap-4 overflow-hidden min-h-0">
+                                        <div className="flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
                                             {messages.length === 0 ? (
-                                                <div className={styles.emptyChatPlaceholder}>
-                                                    <p>No messages yet. Say hello to everyone!</p>
+                                                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-2 text-on-surface-variant">
+                                                    <span className="material-symbols-outlined text-[28px] text-outline" aria-hidden="true">chat_bubble_outline</span>
+                                                    <p className="font-body text-body-md">No messages yet. Say hello to everyone!</p>
                                                 </div>
                                             ) : (
-                                                messages.map((item, index) => (
-                                                    <div key={index} className={`${styles.chatBubble} ${item.sender === username ? styles.msgLocal : styles.msgRemote}`}>
-                                                        <span className={styles.senderName}>{item.sender === username ? 'You' : item.sender}</span>
-                                                        <span className={styles.msgBodyText}>{item.data}</span>
-                                                    </div>
-                                                ))
+                                                messages.map((item, index) => {
+                                                    const isSelf = item.sender === username;
+                                                    return (
+                                                        <div
+                                                            key={index}
+                                                            className={`rounded-md border p-3 flex flex-col gap-1 max-w-[88%] ${
+                                                                isSelf
+                                                                    ? "self-end bg-primary-container/20 border-primary/30"
+                                                                    : "self-start bg-surface-container-low border-outline-variant"
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-center justify-between gap-4">
+                                                                <span className={`font-label text-label-sm ${isSelf ? 'text-secondary' : 'text-primary'}`}>
+                                                                    {isSelf ? 'You' : item.sender}
+                                                                </span>
+                                                                {item.timestamp && (
+                                                                    <span className="font-mono text-mono-sm text-outline tabular-nums">
+                                                                        {formatShortTime(item.timestamp)}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="font-body text-body-md text-on-surface break-words">{item.data}</p>
+                                                        </div>
+                                                    );
+                                                })
                                             )}
                                         </div>
-                                        <div className={styles.chattingArea}>
-                                            <TextField
-                                                className={styles.textFieldOverride}
+
+                                        <form onSubmit={sendMessage} className="flex items-center gap-2 pt-3 border-t border-outline-variant shrink-0">
+                                            <input
+                                                type="text"
                                                 value={message}
                                                 onChange={(e) => setMessage(e.target.value)}
-                                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } }}
                                                 placeholder="Type a message to everyone..."
-                                                variant="outlined"
-                                                size="small"
                                                 autoComplete="off"
+                                                className="flex-1 px-3.5 py-2 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md"
                                             />
-                                            <Button
-                                                variant='contained'
-                                                onClick={sendMessage}
+                                            <button
+                                                type="submit"
                                                 disabled={!message.trim()}
-                                                className={styles.chatSendBtn}
+                                                aria-label="Send message"
+                                                className="p-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change"
                                             >
-                                                Send
-                                            </Button>
-                                        </div>
+                                                <span className="material-symbols-outlined text-[18px]">send</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 )}
 
-                                {/* Transcript Panel */}
-                                {showTranscript && (
-                                    <div className={styles.sideBar}>
-                                        <div className={styles.sideBarHeader}>
-                                            <h3>Live Meeting Transcript</h3>
-                                            <IconButton size="small" onClick={() => setShowTranscript(false)} sx={{ color: '#000000 !important', '&:hover': { backgroundColor: '#E2E8F0' } }} title="Close Transcript">
-                                                <CloseIcon fontSize="small" />
-                                            </IconButton>
-                                        </div>
-                                        <div className={styles.transcriptScrollArea}>
-                                            {transcripts.length === 0 ? (
-                                                <div className={styles.emptyTranscriptNotice}>
-                                                    <span className={styles.transcriptRadarDot}></span>
-                                                    <p>Listening for speech... Start speaking and your live captions will transcribe in real time.</p>
+                                {/* Tab 2: Participants Roster */}
+                                {showParticipants && (
+                                    <div className="flex-1 flex flex-col p-4 gap-2 overflow-y-auto min-h-0">
+                                        <div className="flex items-center justify-between p-3 rounded-md bg-surface-container-low border border-outline-variant">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <span className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">
+                                                    {initialLetter}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="font-label text-label-md text-on-surface truncate">{username} (You)</p>
+                                                    <p className="font-mono text-mono-sm text-secondary">
+                                                        {isHost ? 'Host • Master Stream' : 'Connected • Master Stream'}
+                                                    </p>
                                                 </div>
-                                            ) : (
-                                                transcripts.map((t, index) => (
-                                                    <div key={index} className={styles.transcriptEntryCard}>
-                                                        <div className={styles.transcriptEntryHeader}>
-                                                            <span className={styles.transcriptSpeakerTag}>
-                                                                {t.speaker}
-                                                            </span>
-                                                            <span className={styles.transcriptTimestamp}>
-                                                                {t.timestamp ? new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}
-                                                            </span>
-                                                        </div>
-                                                        <p className={styles.transcriptTextContent}>{t.text}</p>
-                                                    </div>
-                                                ))
-                                            )}
-                                            <div ref={transcriptEndRef} />
+                                            </div>
+                                            <span
+                                                className={`material-symbols-outlined text-[18px] shrink-0 ${audio ? 'text-secondary' : 'text-error'}`}
+                                                aria-hidden="true"
+                                            >
+                                                {audio ? 'mic' : 'mic_off'}
+                                            </span>
                                         </div>
+
+                                        {videos.map((v) => {
+                                            const pName = v.username || "Participant";
+                                            const pAudioOn = v.audioEnabled !== false;
+                                            return (
+                                                <div
+                                                    key={v.socketId}
+                                                    className="flex items-center justify-between p-3 rounded-md bg-surface-container-low border border-outline-variant"
+                                                >
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <span className="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-label text-label-md shrink-0">
+                                                            {pName.charAt(0).toUpperCase()}
+                                                        </span>
+                                                        <div className="min-w-0">
+                                                            <p className="font-label text-label-md text-on-surface truncate">{pName}</p>
+                                                            <p className="font-mono text-mono-sm text-outline">Peer Mesh Connected</p>
+                                                        </div>
+                                                    </div>
+                                                    <span
+                                                        className={`material-symbols-outlined text-[18px] shrink-0 ${pAudioOn ? 'text-secondary' : 'text-error'}`}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {pAudioOn ? 'mic' : 'mic_off'}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 )}
-                            </div>
-                        </>
-                    )}
+
+                                {/* Tab 3: Live Meeting Transcript */}
+                                {showTranscript && (
+                                    <div className="flex-1 flex flex-col p-4 gap-3 overflow-y-auto min-h-0">
+                                        {transcripts.length === 0 ? (
+                                            <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-3 text-on-surface-variant">
+                                                <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+                                                <p className="font-body text-body-md">
+                                                    Listening for speech... Start speaking and your live captions will transcribe in real time.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            transcripts.map((t, index) => (
+                                                <div key={index} className="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-1">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-label text-label-sm text-primary">{t.speaker}</span>
+                                                        <span className="font-mono text-mono-sm text-outline tabular-nums">
+                                                            {t.timestamp ? formatClock(new Date(t.timestamp)) : ''}
+                                                        </span>
+                                                    </div>
+                                                    <p className="font-body text-body-md text-on-surface">{t.text}</p>
+                                                </div>
+                                            ))
+                                        )}
+                                        <div ref={transcriptEndRef} />
+                                    </div>
+                                )}
+                            </aside>
+                        )}
+                    </div>
                 </div>
             )}
-            <Snackbar
-                open={snackbarOpen}
-                autoHideDuration={4000}
-                onClose={() => setSnackbarOpen(false)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert onClose={() => setSnackbarOpen(false)} severity={snackbarSeverity} sx={{ width: '100%' }}>
-                    {snackbarMsg}
-                </Alert>
-            </Snackbar>
+
+            {/* Snackbar / Toast Notification */}
+            {snackbarOpen && (
+                <div
+                    className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md border shadow-2xl ${
+                        snackbarSeverity === 'warning' || snackbarSeverity === 'error'
+                            ? 'bg-error-container border-error/50 text-on-error-container'
+                            : 'bg-surface-container-high border-outline-variant text-on-surface'
+                    }`}
+                    role="alert"
+                >
+                    <span
+                        className={`material-symbols-outlined text-[18px] ${
+                            snackbarSeverity === 'warning' || snackbarSeverity === 'error' ? 'text-error' : 'text-secondary'
+                        }`}
+                        aria-hidden="true"
+                    >
+                        {snackbarSeverity === 'warning' || snackbarSeverity === 'error' ? 'warning' : 'info'}
+                    </span>
+                    <span className="font-body text-body-md">{snackbarMsg}</span>
+                    <button
+                        type="button"
+                        onClick={() => setSnackbarOpen(false)}
+                        aria-label="Dismiss notification"
+                        className="opacity-70 hover:opacity-100 ml-1"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            )}
         </div>
-    )
+    );
 }
