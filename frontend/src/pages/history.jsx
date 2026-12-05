@@ -1,42 +1,8 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Typography from '@mui/material/Typography';
-import HomeIcon from '@mui/icons-material/Home';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import AccessTimeIcon from '@mui/icons-material/AccessTime'; 
-import CodeIcon from '@mui/icons-material/Code';
-import { 
-    IconButton, 
-    Snackbar, 
-    Alert, 
-    Button, 
-    Dialog, 
-    DialogTitle, 
-    DialogContent, 
-    DialogActions, 
-    CircularProgress, 
-    List, 
-    ListItem, 
-    ListItemText, 
-    Divider, 
-    Box,
-    Tooltip
-} from '@mui/material';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import GavelIcon from '@mui/icons-material/Gavel';
-import DescriptionIcon from '@mui/icons-material/Description';
-import CloseIcon from '@mui/icons-material/Close';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import VideoCallIcon from '@mui/icons-material/VideoCall';
-import HistoryToggleOffIcon from '@mui/icons-material/HistoryToggleOff';
 import axios from 'axios';
 import server from '../environment';
-import "../styles/historyComponent.css"; 
 
 export default function History() {
     const { getMeetingSessions } = useContext(AuthContext);
@@ -83,6 +49,28 @@ export default function History() {
         fetchHistory();
     }, []);
 
+    // Close modal on Escape key
+    useEffect(() => {
+        if (!dialogOpen) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setDialogOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [dialogOpen]);
+
+    const showSuccessToast = (msg) => {
+        setSuccessMsg(msg);
+        setSuccessOpen(true);
+        setTimeout(() => setSuccessOpen(false), 3000);
+    };
+
+    const showErrorToast = (msg) => {
+        setError(msg);
+        setOpen(true);
+        setTimeout(() => setOpen(false), 4000);
+    };
+
     const handleGenerateSummary = async (meetingId) => {
         setGeneratingId(meetingId);
         try {
@@ -93,20 +81,14 @@ export default function History() {
             });
             const updatedMeeting = response.data.meeting;
             setMeetings(prev => prev.map(m => m._id === meetingId ? updatedMeeting : m));
-            setSuccessMsg("AI Summary generated successfully!");
-            setSuccessOpen(true);
-            
-            if (activeMeeting && activeMeeting._id === meetingId) {
-                setActiveMeeting(updatedMeeting);
-            } else {
-                setActiveMeeting(updatedMeeting);
-                setDialogOpen(true);
-            }
+            showSuccessToast("AI Summary generated successfully!");
+
+            setActiveMeeting(updatedMeeting);
+            setDialogOpen(true);
         } catch (err) {
             console.error("Error generating summary:", err);
             const serverMsg = err.response?.data?.message;
-            setError(serverMsg || "Failed to generate AI summary. Please check your network or try again.");
-            setOpen(true);
+            showErrorToast(serverMsg || "Failed to generate AI summary. Please check your network or try again.");
         } finally {
             setGeneratingId(null);
         }
@@ -120,13 +102,23 @@ export default function History() {
                 }
             });
             setMeetings(prev => prev.filter(m => m._id !== meetingId));
-            setSuccessMsg("Meeting record deleted successfully!");
-            setSuccessOpen(true);
+            if (activeMeeting?._id === meetingId) {
+                setDialogOpen(false);
+                setActiveMeeting(null);
+            }
+            showSuccessToast("Meeting record deleted successfully!");
         } catch (err) {
             console.error("Error deleting meeting:", err);
-            setError("Failed to delete the meeting history.");
-            setOpen(true);
+            showErrorToast("Failed to delete the meeting history.");
         }
+    };
+
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        const day = date.getDate().toString().padStart(2, "0");
+        const month = (date.getMonth() + 1).toString().padStart(2, "0");
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
     };
 
     const handleCopyToClipboard = (meeting) => {
@@ -135,9 +127,10 @@ export default function History() {
         const hasDecisions = meeting.decisions && meeting.decisions.length > 0;
 
         if (!hasSummary && !hasActionItems && !hasDecisions) {
-            navigator.clipboard.writeText(`Meeting Code: ${meeting.meetingCode}\nDate: ${formatDate(meeting.date)}\nTime: ${meeting.startTime || 'N/A'} - ${meeting.endTime || 'N/A'}\nNo AI Insights generated yet.`);
-            setSuccessMsg("Copied meeting info to clipboard!");
-            setSuccessOpen(true);
+            navigator.clipboard.writeText(
+                `Meeting Code: ${meeting.meetingCode}\nDate: ${formatDate(meeting.date)}\nTime: ${meeting.startTime || 'N/A'} - ${meeting.endTime || 'N/A'}\nNo AI Insights generated yet.`
+            );
+            showSuccessToast("Copied meeting info to clipboard!");
             return;
         }
 
@@ -157,332 +150,302 @@ ${hasDecisions ? meeting.decisions.map(d => `• ${d}`).join('\n') : 'No decisio
         `.trim();
 
         navigator.clipboard.writeText(text);
-        setSuccessMsg("Copied AI insights to clipboard!");
-        setSuccessOpen(true);
+        showSuccessToast("Copied AI insights to clipboard!");
     };
 
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        const day = date.getDate().toString().padStart(2, "0");
-        const month = (date.getMonth() + 1).toString().padStart(2, "0");
-        const year = date.getFullYear();
-        return `${day}/${month}/${year}`;
+    const getCardPreviewText = (meeting) => {
+        if (meeting.aiSummary && meeting.aiSummary.length > 0) {
+            return meeting.aiSummary[0];
+        }
+        if (meeting.transcript && meeting.transcript.length > 0) {
+            return `Transcript captured (${meeting.transcript.length} segments). Ready to extract executive summary, action items, and decisions.`;
+        }
+        return "No speech-to-text transcript was recorded for this session.";
     };
 
     return (
-        <div className="historyContainer lightTheme">
-            {/* Ambient Background Atmosphere */}
-            <div className="historyGlow glowTop"></div>
-            <div className="historyGlow glowBottom"></div>
-            <div className="historyGridOverlay"></div>
-
-            {/* Top Navigation & Header Bar */}
-            <header className="historyHeader">
-                <div className="historyHeaderLeft">
-                    <button className="historyBackBtn" onClick={() => routeTo("/home")} aria-label="Back to Dashboard">
-                        <HomeIcon fontSize="small" />
-                        <span>Home</span>
-                    </button>
-                    <div className="titleBox">
-                        <h2>Conference Archives</h2>
-                        <p>Past video meetings, transcripts, and AI-generated insights</p>
+        <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body antialiased">
+            {/* Top Header */}
+            <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <button
+                            type="button"
+                            onClick={() => routeTo("/home")}
+                            aria-label="Back to Dashboard"
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change shrink-0"
+                        >
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                            <span className="font-label text-label-lg">Home</span>
+                        </button>
+                        <div>
+                            <h1 className="font-headline text-headline-md text-on-surface">Conference Archives</h1>
+                            <p className="font-body text-body-sm text-on-surface-variant">
+                                Past video meetings, transcripts, and AI-synthesized insights.
+                            </p>
+                        </div>
                     </div>
-                </div>
 
-                <div className="historyHeaderRight">
-                    <div className="sessionCountBadge">
-                        <span>{meetings.length} Total Meetings</span>
+                    <div className="inline-flex items-center gap-2 self-start sm:self-center px-3.5 py-1.5 rounded-full bg-surface-container-high border border-outline-variant">
+                        <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">folder_managed</span>
+                        <span className="font-mono text-mono-md text-on-surface tabular-nums">
+                            {meetings.length} Total {meetings.length === 1 ? 'Meeting' : 'Meetings'}
+                        </span>
                     </div>
                 </div>
             </header>
 
-            {/* Cards Grid */}
-            <main className="historyContentArea">
+            {/* Archives Grid or Empty State */}
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {meetings.length !== 0 ? (
-                    <div className="gridContainer">
-                        {meetings.map((e, i) => (
-                            <Card key={e._id || i} className="historyCard" variant="outlined">
-                                <CardContent className="cardContent">
-                                    
-                                    {/* Card Top Row */}
-                                    <div className="cardHeaderRow">
-                                        <div className="codeChip">
-                                            <CodeIcon className="codeSvg" />
-                                            <span className="codeText">{e.meetingCode}</span>
-                                        </div>
-                                        <Tooltip title="Delete Record">
-                                            <IconButton 
-                                                size="small" 
-                                                onClick={() => handleDeleteMeeting(e._id)} 
-                                                className="deleteBtn"
-                                            >
-                                                <DeleteOutlineIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                        {meetings.map((e, i) => {
+                            const hasSummary = e.aiSummary && e.aiSummary.length > 0;
+                            const hasTranscript = e.transcript && e.transcript.length > 0;
+                            const isGenerating = generatingId === e._id;
 
-                                    {/* Date & Time Metadata */}
-                                    <div className="cardDetailsBox">
-                                        <div className="metaRow">
-                                            <CalendarTodayIcon className="metaIcon" />
-                                            <span>{formatDate(e.date)}</span>
+                            return (
+                                <article
+                                    key={e._id || i}
+                                    className="rounded-md bg-surface-container border border-outline-variant p-6 flex flex-col justify-between gap-5"
+                                >
+                                    <header className="flex items-start justify-between gap-3">
+                                        <div className="flex flex-col gap-1.5 min-w-0">
+                                            <span className="font-mono text-mono-md text-primary bg-primary-container/20 px-2.5 py-1 rounded self-start truncate max-w-full">
+                                                {e.meetingCode}
+                                            </span>
+                                            <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                                                {formatDate(e.date)} • {e.startTime && e.endTime ? `${e.startTime} - ${e.endTime}` : "Call Recorded"}
+                                            </p>
                                         </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteMeeting(e._id)}
+                                            title="Delete Record"
+                                            aria-label="Delete meeting record"
+                                            className="p-2 rounded text-outline hover:text-error hover:bg-surface-container-high transition-colors duration-state-change shrink-0"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                                        </button>
+                                    </header>
 
-                                        <div className="metaRow">
-                                            <AccessTimeIcon className="metaIcon" />
-                                            <span>{e.startTime && e.endTime ? `${e.startTime} - ${e.endTime}` : "Call Recorded"}</span>
-                                        </div>
-                                    </div>
+                                    <p className="font-body text-body-md text-on-surface-variant line-clamp-3">
+                                        {getCardPreviewText(e)}
+                                    </p>
 
-                                    {/* Action Buttons Row */}
-                                    <div className="cardActionsWrapper">
-                                        {e.aiSummary && e.aiSummary.length > 0 ? (
-                                            <Button 
-                                                variant="contained" 
-                                                size="small"
-                                                startIcon={<AutoAwesomeIcon />}
+                                    <footer className="flex items-center gap-3 pt-4 border-t border-outline-variant">
+                                        {hasSummary ? (
+                                            <button
+                                                type="button"
                                                 onClick={() => {
                                                     setActiveMeeting(e);
                                                     setDialogOpen(true);
                                                 }}
-                                                className="viewAiBtn"
+                                                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change"
                                             >
-                                                View AI Summary
-                                            </Button>
-                                        ) : (
-                                            <Button 
-                                                variant="outlined" 
-                                                size="small"
-                                                disabled={generatingId === e._id || !e.transcript || e.transcript.length === 0}
-                                                startIcon={generatingId === e._id ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
+                                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+                                                <span>View AI Summary</span>
+                                            </button>
+                                        ) : hasTranscript ? (
+                                            <button
+                                                type="button"
+                                                disabled={isGenerating}
                                                 onClick={() => handleGenerateSummary(e._id)}
-                                                className="generateAiBtn"
+                                                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary-container text-on-secondary-container hover:brightness-110 disabled:opacity-70 font-label text-label-lg transition-colors duration-state-change"
                                             >
-                                                {generatingId === e._id ? 'Analyzing...' : (!e.transcript || e.transcript.length === 0) ? 'No Transcript' : 'Generate Summary'}
-                                            </Button>
+                                                {isGenerating ? (
+                                                    <>
+                                                        <span className="w-4 h-4 border-2 border-on-secondary-container/30 border-t-on-secondary-container rounded-full animate-spin"></span>
+                                                        <span>Analyzing...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">psychology</span>
+                                                        <span>Generate Summary</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled
+                                                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant cursor-not-allowed font-label text-label-lg opacity-70"
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">subtitles_off</span>
+                                                <span>No Transcript</span>
+                                            </button>
                                         )}
 
-                                        <Button 
-                                            variant="text" 
-                                            size="small"
-                                            startIcon={<ContentCopyIcon />}
+                                        <button
+                                            type="button"
                                             onClick={() => handleCopyToClipboard(e)}
-                                            className="copyDetailsBtn"
+                                            title="Copy Info"
+                                            aria-label="Copy meeting info"
+                                            className="p-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change"
                                         >
-                                            Copy Info
-                                        </Button>
-                                    </div>
-
-                                </CardContent>
-                            </Card>
-                        ))}
+                                            <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                                        </button>
+                                    </footer>
+                                </article>
+                            );
+                        })}
                     </div>
                 ) : (
-                    <div className="emptyState">
-                        <div className="emptyIconWrapper">
-                            <HistoryToggleOffIcon className="emptySvg" />
+                    <div className="max-w-md mx-auto my-12 rounded-lg bg-surface-container border border-outline-variant p-8 text-center flex flex-col items-center gap-4">
+                        <div className="w-14 h-14 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary">
+                            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">history</span>
                         </div>
-                        <h3>No Meeting Archives Found</h3>
-                        <p>When you complete video calls, your transcripts and AI summaries will be cataloged here.</p>
-                        <Button 
-                            variant="contained" 
-                            className="emptyLaunchBtn"
-                            startIcon={<VideoCallIcon />}
+                        <div className="flex flex-col gap-1.5">
+                            <h2 className="font-headline text-headline-sm text-on-surface">No Meeting Archives Found</h2>
+                            <p className="font-body text-body-md text-on-surface-variant">
+                                When you complete video calls, your transcripts and AI summaries will be cataloged here.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
                             onClick={() => routeTo("/home")}
+                            className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change"
                         >
-                            Start a Meeting
-                        </Button>
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">video_call</span>
+                            <span>Start a Meeting</span>
+                        </button>
                     </div>
                 )}
             </main>
 
-            {/* AI Insights Dialog Modal */}
-            <Dialog 
-                open={dialogOpen} 
-                onClose={() => setDialogOpen(false)}
-                maxWidth="sm"
-                fullWidth
-                PaperProps={{
-                    className: 'insightsDialogPaper',
-                    sx: {
-                        backgroundColor: '#ffffff !important',
-                        color: '#0f172a !important',
-                        borderRadius: '28px',
-                        border: '1.5px solid #e2e8f0',
-                        boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.12)',
-                        padding: '16px',
-                        backgroundImage: 'none'
-                    }
-                }}
-            >
-                {activeMeeting && (
-                    <>
-                        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1.5, backgroundColor: '#ffffff', color: '#0f172a' }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 800, color: '#0f172a', fontFamily: 'var(--font-heading)', fontSize: '1.25rem' }}>
-                                <AutoAwesomeIcon sx={{ color: '#FF453A', fontSize: '1.4rem' }} />
-                                AI Meeting Insights
-                            </span>
-                            <IconButton size="small" onClick={() => setDialogOpen(false)} sx={{ color: '#64748b', backgroundColor: '#f1f5f9', '&:hover': { backgroundColor: '#e2e8f0', color: '#0f172a' } }}>
-                                <CloseIcon />
-                            </IconButton>
-                        </DialogTitle>
-                        
-                        <DialogContent sx={{ maxHeight: '65vh', overflowY: 'auto', backgroundColor: '#ffffff', px: { xs: 1.5, sm: 2.5 }, py: 1 }}>
-                            {/* Executive Summary Section Card */}
-                            <Box sx={{ 
-                                mb: 2.5, 
-                                p: 2, 
-                                backgroundColor: '#F0F9FF', 
-                                border: '1px solid #BAE6FD', 
-                                borderRadius: '20px' 
-                            }}>
-                                <Typography variant="subtitle1" sx={{ color: '#0369A1', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', mb: 1, fontFamily: 'var(--font-heading)', fontSize: '0.98rem' }}>
-                                    <DescriptionIcon fontSize="small" sx={{ color: '#0284C7' }} /> Executive Summary
-                                </Typography>
-                                {activeMeeting.aiSummary && activeMeeting.aiSummary.length > 0 ? (
-                                    <List dense disablePadding>
-                                        {activeMeeting.aiSummary.map((s, idx) => (
-                                            <ListItem key={idx} disableGutters sx={{ alignItems: 'flex-start', py: 0.6 }}>
-                                                <span style={{ color: '#0284C7', marginRight: '10px', fontSize: '1.2rem', lineHeight: '1.2' }}>•</span>
-                                                <ListItemText 
-                                                    primary={s} 
-                                                    primaryTypographyProps={{ style: { color: '#0F172A', fontSize: '0.92rem', lineHeight: '1.55', fontWeight: 500 } }} 
-                                                />
-                                            </ListItem>
-                                        ))}
-                                    </List>
-                                ) : (
-                                    <Typography variant="body2" sx={{ color: '#64748B', fontStyle: 'italic', fontSize: '0.88rem' }}>No executive summary generated.</Typography>
-                                )}
-                            </Box>
-
-                            {/* Action Items Section Card */}
-                            <Box sx={{ 
-                                mb: 2.5, 
-                                p: 2, 
-                                backgroundColor: '#ECFDF5', 
-                                border: '1px solid #A7F3D0', 
-                                borderRadius: '20px' 
-                            }}>
-                                <Typography variant="subtitle1" sx={{ color: '#047857', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', mb: 1, fontFamily: 'var(--font-heading)', fontSize: '0.98rem' }}>
-                                    <CheckCircleIcon fontSize="small" sx={{ color: '#10B981' }} /> Action Items
-                                </Typography>
-                                {activeMeeting.actionItems && activeMeeting.actionItems.length > 0 ? (
-                                    <List dense disablePadding>
-                                        {activeMeeting.actionItems.map((a, idx) => (
-                                            <ListItem key={idx} disableGutters sx={{ alignItems: 'flex-start', py: 0.6 }}>
-                                                <span style={{ color: '#10B981', marginRight: '10px', fontSize: '1.2rem', lineHeight: '1.2' }}>•</span>
-                                                <ListItemText 
-                                                    primary={a} 
-                                                    primaryTypographyProps={{ style: { color: '#0F172A', fontSize: '0.92rem', lineHeight: '1.55', fontWeight: 500 } }} 
-                                                />
-                                            </ListItem>
-                                        ))}
-                                    </List>
-                                ) : (
-                                    <Typography variant="body2" sx={{ color: '#64748B', fontStyle: 'italic', fontSize: '0.88rem' }}>No action items listed.</Typography>
-                                )}
-                            </Box>
-
-                            {/* Decisions Section Card */}
-                            <Box sx={{ 
-                                p: 2, 
-                                backgroundColor: '#FFF1F2', 
-                                border: '1px solid #FECDD3', 
-                                borderRadius: '20px' 
-                            }}>
-                                <Typography variant="subtitle1" sx={{ color: '#BE123C', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', mb: 1, fontFamily: 'var(--font-heading)', fontSize: '0.98rem' }}>
-                                    <GavelIcon fontSize="small" sx={{ color: '#FF453A' }} /> Key Decisions
-                                </Typography>
-                                {activeMeeting.decisions && activeMeeting.decisions.length > 0 ? (
-                                    <List dense disablePadding>
-                                        {activeMeeting.decisions.map((d, idx) => (
-                                            <ListItem key={idx} disableGutters sx={{ alignItems: 'flex-start', py: 0.6 }}>
-                                                <span style={{ color: '#FF453A', marginRight: '10px', fontSize: '1.2rem', lineHeight: '1.2' }}>•</span>
-                                                <ListItemText 
-                                                    primary={d} 
-                                                    primaryTypographyProps={{ style: { color: '#0F172A', fontSize: '0.92rem', lineHeight: '1.55', fontWeight: 500 } }} 
-                                                />
-                                            </ListItem>
-                                        ))}
-                                    </List>
-                                ) : (
-                                    <Typography variant="body2" sx={{ color: '#64748B', fontStyle: 'italic', fontSize: '0.88rem' }}>No key decisions recorded.</Typography>
-                                )}
-                            </Box>
-                        </DialogContent>
-                        
-                        <DialogActions sx={{ padding: '16px 20px', gap: '10px', backgroundColor: '#ffffff', borderTop: '1px solid #F1F5F9' }}>
-                            <Button 
-                                variant="outlined" 
-                                startIcon={<ContentCopyIcon />}
-                                onClick={() => handleCopyToClipboard(activeMeeting)}
-                                sx={{ 
-                                    color: '#0284C7', 
-                                    borderColor: '#cbd5e1', 
-                                    backgroundColor: '#ffffff',
-                                    borderRadius: '14px',
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    fontSize: '0.9rem',
-                                    '&:hover': {
-                                        backgroundColor: '#F0F9FF',
-                                        borderColor: '#0284C7'
-                                    }
-                                }}
-                            >
-                                Copy Insights
-                            </Button>
-                            <Button 
-                                variant="contained" 
+            {/* AI Meeting Insights Modal */}
+            {dialogOpen && activeMeeting && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="ai-modal-title"
+                >
+                    <div className="fixed inset-0 bg-surface-dim/80 backdrop-blur-sm" onClick={() => setDialogOpen(false)}></div>
+                    <div className="relative z-10 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col">
+                        <header className="flex items-start justify-between gap-4 p-6 border-b border-outline-variant">
+                            <div className="flex items-center gap-3">
+                                <span className="w-9 h-9 rounded bg-primary-container/25 text-primary flex items-center justify-center shrink-0">
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+                                </span>
+                                <div>
+                                    <h2 id="ai-modal-title" className="font-headline text-headline-sm text-on-surface">AI Meeting Insights</h2>
+                                    <p className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                                        {activeMeeting.meetingCode} • {formatDate(activeMeeting.date)}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
                                 onClick={() => setDialogOpen(false)}
-                                sx={{ 
-                                    backgroundColor: '#F1F5F9', 
-                                    color: '#0F172A',
-                                    border: '1px solid #CBD5E1',
-                                    borderRadius: '14px',
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    fontSize: '0.9rem',
-                                    boxShadow: 'none',
-                                    '&:hover': { 
-                                        backgroundColor: '#E2E8F0',
-                                        color: '#0F172A',
-                                        boxShadow: 'none'
-                                    }
-                                }}
+                                aria-label="Close modal"
+                                className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[20px]">close</span>
+                            </button>
+                        </header>
+
+                        <div className="p-6 max-h-[60vh] overflow-y-auto flex flex-col gap-6">
+                            {/* Executive Summary */}
+                            <section className="flex flex-col gap-2">
+                                <h3 className="font-title text-title-md text-primary flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                                    <span>Executive Summary</span>
+                                </h3>
+                                {activeMeeting.aiSummary && activeMeeting.aiSummary.length > 0 ? (
+                                    <ul className="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+                                        {activeMeeting.aiSummary.map((s, idx) => (
+                                            <li key={idx}>{s}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="font-body text-body-sm text-on-surface-variant italic">No executive summary generated.</p>
+                                )}
+                            </section>
+
+                            {/* Action Items */}
+                            <section className="flex flex-col gap-2">
+                                <h3 className="font-title text-title-md text-secondary flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                                    <span>Action Items</span>
+                                </h3>
+                                {activeMeeting.actionItems && activeMeeting.actionItems.length > 0 ? (
+                                    <ul className="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+                                        {activeMeeting.actionItems.map((a, idx) => (
+                                            <li key={idx}>{a}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="font-body text-body-sm text-on-surface-variant italic">No action items listed.</p>
+                                )}
+                            </section>
+
+                            {/* Key Decisions */}
+                            <section className="flex flex-col gap-2">
+                                <h3 className="font-title text-title-md text-tertiary flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">gavel</span>
+                                    <span>Key Decisions</span>
+                                </h3>
+                                {activeMeeting.decisions && activeMeeting.decisions.length > 0 ? (
+                                    <ul className="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+                                        {activeMeeting.decisions.map((d, idx) => (
+                                            <li key={idx}>{d}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="font-body text-body-sm text-on-surface-variant italic">No key decisions recorded.</p>
+                                )}
+                            </section>
+                        </div>
+
+                        <footer className="flex items-center justify-end gap-3 p-6 border-t border-outline-variant bg-surface-container">
+                            <button
+                                type="button"
+                                onClick={() => setDialogOpen(false)}
+                                className="px-4 py-2 rounded bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-bright transition-colors duration-state-change"
                             >
                                 Close
-                            </Button>
-                        </DialogActions>
-                    </>
-                )}
-            </Dialog>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleCopyToClipboard(activeMeeting)}
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:brightness-110 transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                                <span>Copy Insights</span>
+                            </button>
+                        </footer>
+                    </div>
+                </div>
+            )}
 
-            {/* Error Snackbar */}
-            <Snackbar
-                open={open}
-                autoHideDuration={4000}
-                onClose={() => setOpen(false)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert onClose={() => setOpen(false)} severity="error" sx={{ width: '100%', borderRadius: '14px' }}>
-                    {error}
-                </Alert>
-            </Snackbar>
+            {/* Error Toast */}
+            {open && (
+                <div
+                    className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md bg-error-container border border-error/50 shadow-2xl"
+                    role="alert"
+                >
+                    <span className="material-symbols-outlined text-[18px] text-error" aria-hidden="true">error</span>
+                    <span className="font-body text-body-md text-on-error-container">{error}</span>
+                    <button type="button" onClick={() => setOpen(false)} aria-label="Dismiss error" className="text-on-error-container/80 hover:text-on-error-container ml-1">
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            )}
 
-            {/* Success Snackbar */}
-            <Snackbar
-                open={successOpen}
-                autoHideDuration={3000}
-                onClose={() => setSuccessOpen(false)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert onClose={() => setSuccessOpen(false)} severity="success" sx={{ width: '100%', borderRadius: '14px' }}>
-                    {successMsg}
-                </Alert>
-            </Snackbar>
-
+            {/* Success Toast */}
+            {successOpen && (
+                <div
+                    className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md bg-surface-container-high border border-secondary/50 shadow-2xl"
+                    role="status"
+                >
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">check_circle</span>
+                    <span className="font-body text-body-md text-on-surface">{successMsg}</span>
+                    <button type="button" onClick={() => setSuccessOpen(false)} aria-label="Dismiss notification" className="text-outline hover:text-on-surface ml-1">
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

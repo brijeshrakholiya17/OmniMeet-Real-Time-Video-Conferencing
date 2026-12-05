@@ -1,28 +1,22 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom'; 
-import '../styles/AuthStyles.css'; 
+import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
-import { Snackbar, Alert, IconButton, Box, TextField, Button, Typography, CircularProgress } from '@mui/material'; 
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'; 
-import VideoCallIcon from '@mui/icons-material/VideoCall';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 
 export default function Authentication() {
     const { handleLogin, handleRegister } = useContext(AuthContext);
-    const router = useNavigate(); 
-    const location = useLocation(); 
+    const router = useNavigate();
+    const location = useLocation();
 
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [name, setName] = useState("");
-    
+
     const [error, setError] = useState("");
+    const [contextBanner, setContextBanner] = useState(location.state?.message || "");
     const [message, setMessage] = useState("");
-    
-    const [formState, setFormState] = useState(location.state?.formState || 0); 
-    
+
+    const [formState, setFormState] = useState(location.state?.formState || 0);
+
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
@@ -31,7 +25,7 @@ export default function Authentication() {
             setFormState(location.state.formState);
         }
         if (location.state?.message) {
-            setError(location.state.message);
+            setContextBanner(location.state.message);
         }
     }, [location.state]);
 
@@ -39,6 +33,10 @@ export default function Authentication() {
         if (e) e.preventDefault();
         setError("");
 
+        if (formState === 1 && !name.trim()) {
+            setError("Full name is required");
+            return;
+        }
         if (!username.trim()) {
             setError("Username is required");
             return;
@@ -60,21 +58,20 @@ export default function Authentication() {
         setIsLoading(true);
         try {
             if (formState === 0) {
-                await handleLogin(username, password); 
+                await handleLogin(username, password);
                 setMessage("Login successful. Redirecting...");
                 setOpen(true);
                 setError("");
                 setTimeout(() => {
-                    router("/home"); 
-                }, 800); 
-            } 
-            else if (formState === 1) {
+                    router("/home");
+                }, 800);
+            } else if (formState === 1) {
                 await handleRegister(name, username, password);
-                setMessage("Account registered successfully! You can now log in.");      
-                setOpen(true);            
-                setError("");             
-                setFormState(0);          
-                setUsername("");          
+                setMessage("Account registered successfully! You can now log in.");
+                setOpen(true);
+                setError("");
+                setFormState(0);
+                setUsername("");
                 setPassword("");
                 setName("");
             }
@@ -90,159 +87,193 @@ export default function Authentication() {
         }
     };
 
+    const isSignUp = formState === 1;
+
     return (
-        <div className="authContainer lightTheme">
-            {/* Ambient Pastel Glow Mesh */}
-            <div className="authGlow glowLeft"></div>
-            <div className="authGlow glowRight"></div>
-            <div className="authGridOverlay"></div>
-
-            {/* Back to Home Button */}
-            <div className="authBackWrapper">
-                <button 
-                    onClick={() => router("/")} 
-                    className="authBackBtn"
+        <div className="min-h-screen flex flex-col justify-between bg-surface text-on-surface font-body antialiased px-4 py-4 sm:px-6 lg:px-8">
+            {/* Top Back Navigation */}
+            <header className="max-w-7xl w-full mx-auto flex items-center justify-between">
+                <button
+                    type="button"
+                    onClick={() => router("/")}
                     aria-label="Back to Homepage"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change"
                 >
-                    <ArrowBackIcon fontSize="small" />
-                    <span>Back to Home</span>
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                    <span className="font-label text-label-lg">Back to Home</span>
                 </button>
-            </div>
 
-            {/* Main Auth Centerpiece Card */}
-            <div className="authCardWrapper">
-                <div className="authCard">
-                    
-                    {/* Brand Badge */}
-                    <div className="authBrandHeader">
-                        <div className="authBrandIcon">
-                            <VideoCallIcon className="authBrandSvg" />
-                        </div>
-                        <h2 className="authBrandTitle">OmniMeet</h2>
-                        <span className="authBrandSub">Secure Access Portal</span>
+                <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>
+                    </span>
+                    <span className="font-headline text-headline-sm text-on-surface">OmniMeet</span>
+                </div>
+            </header>
+
+            {/* Centered Auth Card */}
+            <main className="w-full max-w-md mx-auto my-6 flex flex-col gap-4">
+                {/* Dynamic Context Banner */}
+                {contextBanner && (
+                    <div className="rounded-md bg-primary-container/15 border border-primary/40 px-4 py-2.5 flex items-start gap-3" role="status">
+                        <span className="material-symbols-outlined text-[18px] text-primary mt-0.5" aria-hidden="true">info</span>
+                        <p className="font-body text-body-md text-on-surface flex-1">{contextBanner}</p>
+                        <button
+                            type="button"
+                            onClick={() => setContextBanner("")}
+                            aria-label="Dismiss notice"
+                            className="text-on-surface-variant hover:text-on-surface"
+                        >
+                            <span className="material-symbols-outlined text-[18px]">close</span>
+                        </button>
                     </div>
+                )}
 
-                    <div className="authTitleSection">
-                        <h1 className="authMainHeading">
-                            {formState === 0 ? "Welcome Back" : "Create Account"}
+                {/* Portal Card */}
+                <section className="rounded-lg bg-surface-container border border-outline-variant p-6 flex flex-col gap-5 shadow-2xl">
+                    <div className="flex flex-col gap-1.5">
+                        <h1 className="font-headline text-headline-md text-on-surface">
+                            {isSignUp ? "Create your OmniMeet account" : "Sign in to OmniMeet"}
                         </h1>
-                        <p className="authSubHeading">
-                            {formState === 0 
-                                ? "Enter your credentials to enter your conference hub" 
-                                : "Join the next-generation video conferencing mesh"}
+                        <p className="font-body text-body-md text-on-surface-variant">
+                            {isSignUp
+                                ? "Host encrypted rooms with AI summaries and transcripts."
+                                : "Access your conference hub, transcripts, and AI insights."}
                         </p>
                     </div>
 
-                    {/* Dual Mode Toggle Pill */}
-                    <div className="authToggleGroup">
-                        <button 
+                    {/* Mode Switcher */}
+                    <div className="grid grid-cols-2 p-1 rounded bg-surface-container-lowest border border-outline-variant" role="tablist" aria-label="Authentication mode">
+                        <button
                             type="button"
-                            className={`authToggleBtn ${formState === 0 ? 'active' : ''}`}
+                            role="tab"
+                            aria-selected={!isSignUp}
                             onClick={() => { setFormState(0); setError(""); }}
+                            className={`py-2 rounded-sm font-label text-label-lg transition-colors duration-state-change ${
+                                !isSignUp
+                                    ? "bg-surface-container-high text-on-surface"
+                                    : "text-on-surface-variant hover:text-on-surface"
+                            }`}
                         >
                             Sign In
                         </button>
-                        <button 
+                        <button
                             type="button"
-                            className={`authToggleBtn ${formState === 1 ? 'active' : ''}`}
+                            role="tab"
+                            aria-selected={isSignUp}
                             onClick={() => { setFormState(1); setError(""); }}
+                            className={`py-2 rounded-sm font-label text-label-lg transition-colors duration-state-change ${
+                                isSignUp
+                                    ? "bg-surface-container-high text-on-surface"
+                                    : "text-on-surface-variant hover:text-on-surface"
+                            }`}
                         >
                             Sign Up
                         </button>
                     </div>
 
-                    {/* Form Input Fields */}
-                    <form onSubmit={handleAuth} noValidate className="authForm">
-                        
-                        {formState === 1 && (
-                            <div className="formInputGroup">
-                                <label className="inputLabel">Full Name</label>
-                                <div className="inputWithIcon">
-                                    <BadgeOutlinedIcon className="fieldIcon" />
-                                    <TextField
-                                        placeholder="e.g. John Doe"
-                                        variant="standard"
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                        fullWidth
-                                        autoFocus
-                                        InputProps={{ disableUnderline: true }}
-                                        className="authTextField"
-                                    />
-                                </div>
-                            </div>
+                    {/* Inline Error Banner */}
+                    {error && (
+                        <div className="rounded bg-error-container/40 border border-error/50 px-3.5 py-2.5 flex items-start gap-2.5" role="alert">
+                            <span className="material-symbols-outlined text-[18px] text-error mt-0.5 shrink-0" aria-hidden="true">error</span>
+                            <p className="font-body text-body-sm text-error">{error}</p>
+                        </div>
+                    )}
+
+                    {/* Auth Form */}
+                    <form onSubmit={handleAuth} className="flex flex-col gap-4" noValidate>
+                        {isSignUp && (
+                            <label className="flex flex-col gap-1.5">
+                                <span className="font-label text-label-md text-on-surface">Full Name</span>
+                                <input
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="e.g. Elena Vance"
+                                    autoFocus
+                                    className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md"
+                                />
+                            </label>
                         )}
 
-                        <div className="formInputGroup">
-                            <label className="inputLabel">Username</label>
-                            <div className="inputWithIcon">
-                                <PersonOutlineOutlinedIcon className="fieldIcon" />
-                                <TextField
-                                    placeholder="Enter your username"
-                                    variant="standard"
-                                    value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    fullWidth
-                                    InputProps={{ disableUnderline: true }}
-                                    className="authTextField"
-                                />
-                            </div>
-                        </div>
+                        <label className="flex flex-col gap-1.5">
+                            <span className="font-label text-label-md text-on-surface">Username</span>
+                            <input
+                                type="text"
+                                maxLength={20}
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                placeholder="Enter your username"
+                                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md"
+                            />
+                            {isSignUp && (
+                                <span className="font-body text-body-sm text-outline">Maximum 20 characters.</span>
+                            )}
+                        </label>
 
-                        <div className="formInputGroup">
-                            <label className="inputLabel">Password</label>
-                            <div className="inputWithIcon">
-                                <LockOutlinedIcon className="fieldIcon" />
-                                <TextField
-                                    placeholder="••••••••"
-                                    type="password"
-                                    variant="standard"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    fullWidth
-                                    InputProps={{ disableUnderline: true }}
-                                    className="authTextField"
-                                />
-                            </div>
-                        </div>
+                        <label className="flex flex-col gap-1.5">
+                            <span className="font-label text-label-md text-on-surface">Password</span>
+                            <input
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="••••••••••••"
+                                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md"
+                            />
+                            {isSignUp && (
+                                <span className="font-body text-body-sm text-outline">
+                                    Min 8 characters with 1 letter, 1 number, and 1 special character (@$!%*#?&amp;).
+                                </span>
+                            )}
+                        </label>
 
-                        {error && (
-                            <div className="authErrorBanner">
-                                <span>{error}</span>
-                            </div>
-                        )}
-
-                        <Button
+                        <button
                             type="submit"
                             disabled={isLoading}
-                            variant="contained"
-                            className="authSubmitBtn"
+                            className="mt-2 w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change"
                         >
-                            {isLoading ? (
-                                <CircularProgress size={22} sx={{ color: 'white' }} />
-                            ) : (
-                                formState === 0 ? "Sign In to Studio" : "Create My Account"
+                            {isLoading && (
+                                <span className="w-4 h-4 border-2 border-on-primary-container/30 border-t-on-primary-container rounded-full animate-spin"></span>
                             )}
-                        </Button>
+                            <span className="font-label text-label-lg">
+                                {isLoading
+                                    ? (isSignUp ? "Creating Account..." : "Signing In...")
+                                    : (isSignUp ? "Create Account" : "Sign In")}
+                            </span>
+                        </button>
                     </form>
 
-                    <div className="authFooterNote">
-                        <span>Protected by end-to-end P2P encryption</span>
+                    {/* Footer Trust Note */}
+                    <div className="pt-4 border-t border-outline-variant flex items-center justify-center gap-2 text-on-surface-variant">
+                        <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">lock</span>
+                        <span className="font-body text-body-sm">Protected by End-to-End WebRTC Encryption</span>
                     </div>
-                </div>
-            </div>
+                </section>
+            </main>
 
-            {/* Notification Snackbar */}
-            <Snackbar
-                open={open}
-                autoHideDuration={4000}
-                onClose={() => setOpen(false)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert onClose={() => setOpen(false)} severity="success" sx={{ width: '100%', borderRadius: '14px' }}>
-                    {message}
-                </Alert>
-            </Snackbar>
+            {/* Bottom Footer */}
+            <footer className="max-w-7xl w-full mx-auto text-center">
+                <p className="font-mono text-mono-sm text-outline">OMNIMEET IDENTITY • ZERO-TRUST SESSION</p>
+            </footer>
+
+            {/* Success Toast */}
+            {open && (
+                <div
+                    className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-md bg-surface-container-high border border-secondary/50 shadow-2xl"
+                    role="status"
+                >
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">check_circle</span>
+                    <span className="font-body text-body-md text-on-surface">{message}</span>
+                    <button
+                        type="button"
+                        onClick={() => setOpen(false)}
+                        aria-label="Dismiss notification"
+                        className="text-outline hover:text-on-surface ml-1"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

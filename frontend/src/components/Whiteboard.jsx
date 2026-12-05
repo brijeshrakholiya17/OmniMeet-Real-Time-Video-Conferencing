@@ -1,56 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { 
-    Paper, IconButton, Slider, Tooltip, Divider, Box, Typography, 
-    useMediaQuery, Popover, Dialog, DialogTitle, DialogContent, 
-    DialogContentText, DialogActions, Button 
-} from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import DownloadIcon from '@mui/icons-material/Download';
-import BrushIcon from '@mui/icons-material/Brush';
-import UndoIcon from '@mui/icons-material/Undo';
-import CloseIcon from '@mui/icons-material/Close';
-import TuneIcon from '@mui/icons-material/Tune';
 
-// Custom SVG Icons for Tools
-const PenToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 19l7-7 3 3-7 7-3-3z" />
-        <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-        <path d="M2 2l7.5 7.5" />
-    </svg>
-);
-
-const LineToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-        <line x1="4" y1="20" x2="20" y2="4" />
-    </svg>
-);
-
-const RectToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <rect x="4" y="4" width="16" height="16" rx="3" />
-    </svg>
-);
-
-const CircleToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <circle cx="12" cy="12" r="8.5" />
-    </svg>
-);
-
-const EraserToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M16.24 7.56l4.24 4.24c.78.78.78 2.05 0 2.83L13.59 21H21v-2h-3.59l4.24-4.24c1.56-1.56 1.56-4.09 0-5.66l-5.66-5.66c-1.56-1.56-4.09-1.56-5.66 0L2.24 12.03c-.78.78-.78 2.05 0 2.83L6.5 19.1c.78.78 2.05.78 2.83 0l6.91-6.91-2.83-2.83-6.91 6.91-2.83-2.83 7.07-7.07c1.56-1.56 4.09-1.56 5.66 0z" />
-    </svg>
-);
-
-const RedoToolIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>
-    </svg>
-);
-
-const PRESET_COLORS = ['#FF453A', '#0284C7', '#10B981', '#F59E0B', '#8B5CF6', '#0F172A', '#64748B'];
+const PRESET_COLORS = [
+    { hex: '#0F172A', label: 'Obsidian Ink' },
+    { hex: '#2563EB', label: 'Cobalt' },
+    { hex: '#006C49', label: 'Emerald' },
+    { hex: '#BC4800', label: 'Amber' },
+    { hex: '#93000A', label: 'Crimson' },
+    { hex: '#B4C5FF', label: 'Sky' },
+    { hex: '#4EDEA3', label: 'Mint' },
+];
 
 export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded, onClearBoard, onUndo, onClose }) {
     const canvasRef = useRef(null);
@@ -63,23 +21,15 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
 
     const [isDrawing, setIsDrawing] = useState(false);
     const [activeTool, setActiveTool] = useState('pen'); // 'pen', 'line', 'rectangle', 'circle', 'eraser'
-    const [color, setColor] = useState('#FF453A');
+    const [color, setColor] = useState('#0F172A');
     const [brushSize, setBrushSize] = useState(4);
     const [eraserSize, setEraserSize] = useState(24);
     const [isEraser, setIsEraser] = useState(false);
-    const [brushType, setBrushType] = useState('solid'); // 'solid', 'highlighter', 'dashed'
+    const [brushType] = useState('solid');
     const [localHistory, setLocalHistory] = useState(initialHistory || []);
     const [redoStack, setRedoStack] = useState([]);
     const [clearDialogOpen, setClearDialogOpen] = useState(false);
-
-    // Mobile floating tools box visibility
     const [isToolsOpenMobile, setIsToolsOpenMobile] = useState(true);
-
-    // Responsive tool popovers
-    const [colorAnchor, setColorAnchor] = useState(null);
-    const [sizeAnchor, setSizeAnchor] = useState(null);
-
-    const isMobile = useMediaQuery('(max-width: 768px)');
 
     const localHistoryRef = useRef(localHistory);
     useEffect(() => {
@@ -89,6 +39,16 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
     useEffect(() => {
         setLocalHistory(initialHistory || []);
     }, [initialHistory]);
+
+    // Close clear confirmation dialog on Escape
+    useEffect(() => {
+        if (!clearDialogOpen) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setClearDialogOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [clearDialogOpen]);
 
     // Draw single normalized stroke/segment on canvas
     const drawNormalizedShape = (stroke) => {
@@ -115,7 +75,7 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
             ctx.strokeStyle = 'rgba(0,0,0,1)';
         } else {
             ctx.globalCompositeOperation = 'source-over';
-            ctx.strokeStyle = stroke.color || '#FF453A';
+            ctx.strokeStyle = stroke.color || '#0F172A';
         }
 
         ctx.lineWidth = Math.max(1.5, size);
@@ -274,7 +234,6 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
         };
     };
 
-    // Starting a new atomic stroke gesture
     const startDrawing = (e) => {
         const { x, y } = getPhysicalCoordinates(e);
         setIsDrawing(true);
@@ -315,7 +274,6 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
             return;
         }
 
-        // Freehand Pen / Eraser
         const { x: x0, y: y0 } = lastPosRef.current;
         const midX = (x0 + x) / 2;
         const midY = (y0 + y) / 2;
@@ -378,7 +336,6 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
         setIsDrawing(false);
     };
 
-    // Touch Support
     const startDrawingTouch = (e) => {
         if (e.touches.length === 1) {
             const touch = e.touches[0];
@@ -425,7 +382,6 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
             return;
         }
 
-        // Freehand Pen / Eraser
         const { x: x0, y: y0 } = lastPosRef.current;
         const midX = (x0 + x) / 2;
         const midY = (y0 + y) / 2;
@@ -455,7 +411,7 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
         lastPosRef.current = { x: midX, y: midY };
     };
 
-    // ATOMIC FULL STROKE UNDO
+    // Atomic full-stroke Undo
     const handleUndo = () => {
         if (localHistory.length === 0) return;
 
@@ -486,7 +442,7 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
         if (onUndo) onUndo(remainingHistory);
     };
 
-    // ATOMIC FULL STROKE REDO
+    // Atomic full-stroke Redo
     const handleRedo = () => {
         if (redoStack.length === 0) return;
 
@@ -521,13 +477,13 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
     const handleDownload = () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        
+
         const exportCanvas = document.createElement('canvas');
         exportCanvas.width = canvas.width;
         exportCanvas.height = canvas.height;
         const expCtx = exportCanvas.getContext('2d');
-        
-        expCtx.fillStyle = '#FFFFFF';
+
+        expCtx.fillStyle = '#F8FAFC';
         expCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
         expCtx.drawImage(canvas, 0, 0);
 
@@ -539,426 +495,259 @@ export default function Whiteboard({ socket, room, initialHistory, onStrokeAdded
 
     const selectTool = (toolName) => {
         setActiveTool(toolName);
-        if (toolName === 'eraser') {
-            setIsEraser(true);
-        } else {
-            setIsEraser(false);
-        }
+        setIsEraser(toolName === 'eraser');
     };
 
+    const currentStrokeSize = isEraser ? eraserSize : brushSize;
+
+    const toolButtons = [
+        { id: 'pen', icon: 'edit', label: 'Pen (Freehand)' },
+        { id: 'line', icon: 'pen_size_2', label: 'Line' },
+        { id: 'rectangle', icon: 'rectangle', label: 'Rectangle' },
+        { id: 'circle', icon: 'circle', label: 'Circle' },
+        { id: 'eraser', icon: 'ink_eraser', label: 'Precision Eraser' },
+    ];
+
     return (
-        <Box 
-            ref={containerRef}
-            sx={{
-                width: '100%',
-                height: '100%',
-                position: 'relative',
-                backgroundColor: '#FAFCFF',
-                backgroundImage: 'radial-gradient(#E2E8F0 1.5px, transparent 1.5px)',
-                backgroundSize: '24px 24px',
-                borderRadius: { xs: '16px', md: '24px' },
-                overflow: 'hidden',
-                boxShadow: '0 20px 50px -10px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.9)',
-                display: 'flex',
-                flexDirection: 'column'
-            }}
-        >
-            {/* FLOATING TOOLS PANEL (Desktop: Pill / Mobile: Responsive Adaptive Grid Box with Collapse) */}
-            {isMobile && !isToolsOpenMobile ? (
-                <Button
-                    onClick={() => setIsToolsOpenMobile(true)}
-                    variant="contained"
-                    startIcon={<TuneIcon />}
-                    sx={{
-                        position: 'absolute',
-                        top: '12px',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        zIndex: 100,
-                        backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                        backdropFilter: 'blur(20px)',
-                        color: '#0F172A',
-                        borderRadius: '50px',
-                        border: '1px solid #E2E8F0',
-                        boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        fontSize: '0.85rem',
-                        '&:hover': { backgroundColor: '#FFFFFF' }
-                    }}
-                >
-                    Show Tools
-                </Button>
-            ) : (
-                <Paper
-                    elevation={0}
-                    sx={{
-                        position: 'absolute',
-                        top: { xs: '12px', sm: '16px' },
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        zIndex: 100,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexWrap: isMobile ? 'wrap' : 'nowrap',
-                        gap: { xs: 0.8, sm: 1 },
-                        padding: { xs: '10px 14px', sm: '8px 18px' },
-                        backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                        backdropFilter: 'blur(24px)',
-                        WebkitBackdropFilter: 'blur(24px)',
-                        border: '1px solid rgba(226, 232, 240, 0.95)',
-                        borderRadius: isMobile ? '22px' : '50px',
-                        boxShadow: '0 12px 35px -5px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.9)',
-                        width: isMobile ? '90%' : 'auto',
-                        maxWidth: isMobile ? '380px' : '96%',
-                        height: 'auto',
-                        boxSizing: 'border-box'
-                    }}
-                >
-                    {/* TOOL SELECTORS */}
-                    <Tooltip title="Pen Tool (P)">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => selectTool('pen')}
-                            sx={{
-                                color: activeTool === 'pen' && !isEraser ? '#FFFFFF' : '#475569',
-                                backgroundColor: activeTool === 'pen' && !isEraser ? '#0F172A' : 'transparent',
-                                borderRadius: '50%',
-                                p: { xs: 0.9, sm: 1 },
-                                transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
-                                '&:hover': {
-                                    backgroundColor: activeTool === 'pen' && !isEraser ? '#1E293B' : 'rgba(241, 245, 249, 0.9)',
-                                    transform: 'scale(1.05)'
-                                }
-                            }}
-                        >
-                            <PenToolIcon />
-                        </IconButton>
-                    </Tooltip>
+        <div className="w-full h-full flex flex-col rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            {/* Whiteboard Header Bar */}
+            <header className="h-12 px-4 bg-surface border-b border-outline-variant flex items-center justify-between gap-3 shrink-0 z-20">
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">draw</span>
+                    </span>
+                    <span className="font-headline text-title-md text-on-surface truncate">Whiteboard</span>
+                    <span className="hidden sm:inline-flex font-mono text-mono-sm text-secondary bg-secondary-container/30 px-2.5 py-0.5 rounded-full shrink-0">
+                        SYNCED LIVE
+                    </span>
+                </div>
 
-                    <Tooltip title="Line Tool (L)">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => selectTool('line')}
-                            sx={{
-                                color: activeTool === 'line' ? '#FFFFFF' : '#475569',
-                                backgroundColor: activeTool === 'line' ? '#0F172A' : 'transparent',
-                                borderRadius: '50%',
-                                p: { xs: 0.9, sm: 1 },
-                                transition: 'all 0.2s ease',
-                                '&:hover': {
-                                    backgroundColor: activeTool === 'line' ? '#1E293B' : 'rgba(241, 245, 249, 0.9)',
-                                    transform: 'scale(1.05)'
-                                }
-                            }}
-                        >
-                            <LineToolIcon />
-                        </IconButton>
-                    </Tooltip>
-
-                    <Tooltip title="Rectangle (R)">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => selectTool('rectangle')}
-                            sx={{
-                                color: activeTool === 'rectangle' ? '#FFFFFF' : '#475569',
-                                backgroundColor: activeTool === 'rectangle' ? '#0F172A' : 'transparent',
-                                borderRadius: '50%',
-                                p: { xs: 0.9, sm: 1 },
-                                transition: 'all 0.2s ease',
-                                '&:hover': {
-                                    backgroundColor: activeTool === 'rectangle' ? '#1E293B' : 'rgba(241, 245, 249, 0.9)',
-                                    transform: 'scale(1.05)'
-                                }
-                            }}
-                        >
-                            <RectToolIcon />
-                        </IconButton>
-                    </Tooltip>
-
-                    <Tooltip title="Circle (C)">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => selectTool('circle')}
-                            sx={{
-                                color: activeTool === 'circle' ? '#FFFFFF' : '#475569',
-                                backgroundColor: activeTool === 'circle' ? '#0F172A' : 'transparent',
-                                borderRadius: '50%',
-                                p: { xs: 0.9, sm: 1 },
-                                transition: 'all 0.2s ease',
-                                '&:hover': {
-                                    backgroundColor: activeTool === 'circle' ? '#1E293B' : 'rgba(241, 245, 249, 0.9)',
-                                    transform: 'scale(1.05)'
-                                }
-                            }}
-                        >
-                            <CircleToolIcon />
-                        </IconButton>
-                    </Tooltip>
-
-                    <Tooltip title="Precision Eraser (E)">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => selectTool('eraser')}
-                            sx={{
-                                color: isEraser ? '#FFFFFF' : '#475569',
-                                backgroundColor: isEraser ? '#FF453A' : 'transparent',
-                                borderRadius: '50%',
-                                p: { xs: 0.9, sm: 1 },
-                                boxShadow: isEraser ? '0 4px 12px rgba(255, 69, 58, 0.35)' : 'none',
-                                transition: 'all 0.2s ease',
-                                '&:hover': {
-                                    backgroundColor: isEraser ? '#E0382E' : 'rgba(241, 245, 249, 0.9)',
-                                    transform: 'scale(1.05)'
-                                }
-                            }}
-                        >
-                            <EraserToolIcon />
-                        </IconButton>
-                    </Tooltip>
-
-                    <Divider orientation="vertical" flexItem sx={{ mx: { xs: 0.2, sm: 0.6 }, borderColor: 'rgba(226, 232, 240, 0.9)' }} />
-
-                    {/* COLOR PALETTE */}
-                    {!isMobile ? (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            {PRESET_COLORS.map(c => (
-                                <Box
-                                    key={c}
-                                    onClick={() => { setColor(c); setIsEraser(false); if(activeTool === 'eraser') setActiveTool('pen'); }}
-                                    sx={{
-                                        width: color === c && !isEraser ? 22 : 18,
-                                        height: color === c && !isEraser ? 22 : 18,
-                                        borderRadius: '50%',
-                                        backgroundColor: c,
-                                        cursor: 'pointer',
-                                        border: color === c && !isEraser ? '2.5px solid #0F172A' : '1.5px solid rgba(0,0,0,0.1)',
-                                        transform: color === c && !isEraser ? 'scale(1.15)' : 'scale(1)',
-                                        transition: 'all 0.2s ease',
-                                        boxShadow: color === c && !isEraser ? '0 2px 8px rgba(0,0,0,0.2)' : 'none'
-                                    }}
-                                />
-                            ))}
-                        </Box>
-                    ) : (
-                        <Tooltip title="Palette">
-                            <IconButton 
-                                size="small" 
-                                onClick={(e) => setColorAnchor(e.currentTarget)}
-                                sx={{ p: 0.9 }}
-                            >
-                                <Box sx={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: isEraser ? '#cbd5e1' : color, border: '2px solid #0f172a' }} />
-                            </IconButton>
-                        </Tooltip>
-                    )}
-
-                    {/* Mobile Color Popover */}
-                    <Popover
-                        open={Boolean(colorAnchor)}
-                        anchorEl={colorAnchor}
-                        onClose={() => setColorAnchor(null)}
-                        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-                        PaperProps={{
-                            sx: { p: 1.5, borderRadius: '18px', display: 'flex', gap: 1, backgroundColor: 'rgba(255,255,255,0.98)', backdropFilter: 'blur(20px)', boxShadow: '0 15px 40px rgba(0,0,0,0.15)' }
-                        }}
+                {onClose && (
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close whiteboard and return to video grid"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change shrink-0"
                     >
-                        {PRESET_COLORS.map(c => (
-                            <Box
-                                key={c}
-                                onClick={() => { setColor(c); setIsEraser(false); if(activeTool === 'eraser') setActiveTool('pen'); setColorAnchor(null); }}
-                                sx={{
-                                    width: 26,
-                                    height: 26,
-                                    borderRadius: '50%',
-                                    backgroundColor: c,
-                                    cursor: 'pointer',
-                                    border: color === c && !isEraser ? '3px solid #0F172A' : '1px solid rgba(0,0,0,0.1)'
-                                }}
-                            />
-                        ))}
-                    </Popover>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                        <span className="font-label text-label-md whitespace-nowrap">Back to Grid</span>
+                    </button>
+                )}
+            </header>
 
-                    <Divider orientation="vertical" flexItem sx={{ mx: { xs: 0.2, sm: 0.6 }, borderColor: 'rgba(226, 232, 240, 0.9)' }} />
-
-                    {/* STROKE SIZE / SLIDER */}
-                    {!isMobile ? (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: 85 }}>
-                            <Slider
-                                size="small"
-                                min={1}
-                                max={isEraser ? 60 : 25}
-                                value={isEraser ? eraserSize : brushSize}
-                                onChange={(e, val) => isEraser ? setEraserSize(val) : setBrushSize(val)}
-                                sx={{
-                                    color: isEraser ? '#FF453A' : '#0F172A',
-                                    '& .MuiSlider-thumb': { width: 14, height: 14, backgroundColor: '#FFFFFF', border: '2px solid currentColor' }
-                                }}
-                            />
-                        </Box>
-                    ) : (
-                        <Tooltip title="Stroke Width">
-                            <IconButton size="small" onClick={(e) => setSizeAnchor(e.currentTarget)} sx={{ p: 0.9, color: '#475569' }}>
-                                <BrushIcon fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    )}
-
-                    {/* Mobile Size Popover */}
-                    <Popover
-                        open={Boolean(sizeAnchor)}
-                        anchorEl={sizeAnchor}
-                        onClose={() => setSizeAnchor(null)}
-                        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                        PaperProps={{ sx: { p: 2, width: 180, borderRadius: '18px' } }}
-                    >
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569', display: 'block', mb: 1 }}>
-                            Size: {isEraser ? eraserSize : brushSize}px
-                        </Typography>
-                        <Slider
-                            size="small"
-                            min={1}
-                            max={isEraser ? 60 : 30}
-                            value={isEraser ? eraserSize : brushSize}
-                            onChange={(e, val) => isEraser ? setEraserSize(val) : setBrushSize(val)}
-                            sx={{ color: isEraser ? '#FF453A' : '#0F172A' }}
-                        />
-                    </Popover>
-
-                    <Divider orientation="vertical" flexItem sx={{ mx: { xs: 0.2, sm: 0.6 }, borderColor: 'rgba(226, 232, 240, 0.9)' }} />
-
-                    {/* ATOMIC UNDO / REDO CONTROLS */}
-                    <Tooltip title="Undo Full Stroke (Ctrl+Z)">
-                        <span>
-                            <IconButton 
-                                size="small" 
-                                onClick={handleUndo} 
-                                disabled={localHistory.length === 0}
-                                sx={{ color: '#475569', p: { xs: 0.9, sm: 1 }, '&:disabled': { opacity: 0.3 } }}
-                            >
-                                <UndoIcon fontSize="small" />
-                            </IconButton>
-                        </span>
-                    </Tooltip>
-
-                    <Tooltip title="Redo Full Stroke (Ctrl+Y)">
-                        <span>
-                            <IconButton 
-                                size="small" 
-                                onClick={handleRedo} 
-                                disabled={redoStack.length === 0}
-                                sx={{ color: '#475569', p: { xs: 0.9, sm: 1 }, '&:disabled': { opacity: 0.3 } }}
-                            >
-                                <RedoToolIcon />
-                            </IconButton>
-                        </span>
-                    </Tooltip>
-
-                    <Divider orientation="vertical" flexItem sx={{ mx: { xs: 0.2, sm: 0.6 }, borderColor: 'rgba(226, 232, 240, 0.9)' }} />
-
-                    {/* CLEAR BOARD */}
-                    <Tooltip title="Clear Whiteboard">
-                        <IconButton 
-                            size="small" 
-                            onClick={() => setClearDialogOpen(true)}
-                            sx={{ color: '#EF4444', p: { xs: 0.9, sm: 1 }, '&:hover': { backgroundColor: '#FEE2E2' } }}
-                        >
-                            <DeleteIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
-
-                    {/* EXPORT PNG */}
-                    <Tooltip title="Export High-Res PNG">
-                        <IconButton 
-                            size="small" 
-                            onClick={handleDownload}
-                            sx={{ color: '#0284C7', p: { xs: 0.9, sm: 1 }, '&:hover': { backgroundColor: '#E0F2FE' } }}
-                        >
-                            <DownloadIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
-
-                    {/* Mobile Collapse Button */}
-                    {isMobile && (
-                        <Tooltip title="Minimize Tools Panel">
-                            <IconButton 
-                                size="small" 
-                                onClick={() => setIsToolsOpenMobile(false)}
-                                sx={{ color: '#64748B', p: 0.9, '&:hover': { backgroundColor: '#F1F5F9' } }}
-                            >
-                                <CloseIcon fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    )}
-                </Paper>
-            )}
-
-            {/* HIGH RESOLUTION VECTOR CANVAS */}
-            <canvas
-                ref={canvasRef}
-                onMouseDown={startDrawing}
-                onMouseMove={draw}
-                onMouseUp={stopDrawing}
-                onMouseLeave={stopDrawing}
-                onTouchStart={startDrawingTouch}
-                onTouchMove={drawTouch}
-                onTouchEnd={stopDrawing}
+            {/* High-DPI Vector Whiteboard Stage */}
+            <div
+                ref={containerRef}
+                className="flex-1 relative bg-whiteboard-surface text-on-whiteboard-surface overflow-hidden min-h-0"
                 style={{
-                    width: '100%',
-                    height: '100%',
-                    touchAction: 'none',
-                    cursor: isEraser ? 'crosshair' : activeTool === 'pen' ? 'crosshair' : 'default',
-                    display: 'block'
-                }}
-            />
-
-            {/* CLEAR CONFIRMATION DIALOG */}
-            <Dialog
-                open={clearDialogOpen}
-                onClose={() => setClearDialogOpen(false)}
-                PaperProps={{
-                    sx: {
-                        borderRadius: '24px',
-                        p: 1.5,
-                        backgroundColor: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.15)'
-                    }
+                    backgroundImage: 'radial-gradient(#CBD5E1 1.25px, transparent 1.25px)',
+                    backgroundSize: '24px 24px',
                 }}
             >
-                <DialogTitle sx={{ fontFamily: 'var(--font-heading)', fontWeight: 800, color: '#0F172A' }}>
-                    Clear Whiteboard Canvas?
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText sx={{ color: '#64748B', fontSize: '0.95rem' }}>
-                        This will completely erase all drawing paths and shapes for everyone in the room. This action cannot be undone.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-                    <Button 
-                        onClick={() => setClearDialogOpen(false)} 
-                        sx={{ color: '#64748B', textTransform: 'none', fontWeight: 700, borderRadius: '12px' }}
+                {/* Floating / Dockable Tool Palette */}
+                <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-auto z-20 flex flex-col items-start gap-2 pointer-events-none">
+                    {/* Mobile Collapse / Expand Toggle */}
+                    <button
+                        type="button"
+                        onClick={() => setIsToolsOpenMobile(prev => !prev)}
+                        className="md:hidden pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-surface-container-high text-on-surface border border-outline-variant shadow-lg font-label text-label-md"
                     >
-                        Cancel
-                    </Button>
-                    <Button 
-                        onClick={() => { handleClear(); setClearDialogOpen(false); }} 
-                        variant="contained" 
-                        sx={{ 
-                            backgroundColor: '#FF453A', 
-                            color: '#fff', 
-                            textTransform: 'none', 
-                            fontWeight: 800, 
-                            borderRadius: '12px',
-                            boxShadow: '0 4px 14px rgba(255, 69, 58, 0.4)',
-                            '&:hover': { backgroundColor: '#E0382E' }
-                        }}
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                            {isToolsOpenMobile ? 'close' : 'tune'}
+                        </span>
+                        <span>{isToolsOpenMobile ? 'Hide Tools' : 'Show Tools'}</span>
+                    </button>
+
+                    {/* Main Toolbar */}
+                    <div
+                        className={`${
+                            isToolsOpenMobile ? 'flex' : 'hidden md:flex'
+                        } pointer-events-auto flex-wrap items-center gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-2 rounded-lg bg-surface-container-high/95 backdrop-blur-md text-on-surface border border-outline-variant shadow-2xl max-w-full`}
                     >
-                        Clear Everything
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </Box>
+                        {/* Drawing Tools */}
+                        <div className="flex items-center gap-1 pr-2.5 sm:pr-3 border-r border-outline-variant">
+                            {toolButtons.map((tool) => {
+                                const isActive = activeTool === tool.id;
+                                const isEraserActive = tool.id === 'eraser' && isEraser;
+                                return (
+                                    <button
+                                        key={tool.id}
+                                        type="button"
+                                        onClick={() => selectTool(tool.id)}
+                                        title={tool.label}
+                                        aria-label={tool.label}
+                                        className={`p-2 rounded transition-colors duration-state-change ${
+                                            isEraserActive
+                                                ? 'bg-error-container text-on-error-container'
+                                                : isActive
+                                                ? 'bg-primary-container text-on-primary-container'
+                                                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">{tool.icon}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* 7 Curated Preset Colors */}
+                        <div className="flex items-center gap-1.5 pr-2.5 sm:pr-3 border-r border-outline-variant" aria-label="Stroke colors">
+                            {PRESET_COLORS.map((c) => {
+                                const isSelected = color === c.hex && !isEraser;
+                                return (
+                                    <button
+                                        key={c.hex}
+                                        type="button"
+                                        onClick={() => {
+                                            setColor(c.hex);
+                                            setIsEraser(false);
+                                            if (activeTool === 'eraser') setActiveTool('pen');
+                                        }}
+                                        title={c.label}
+                                        aria-label={c.label}
+                                        style={{ backgroundColor: c.hex }}
+                                        className={`w-5 h-5 rounded-full transition-transform duration-state-change ${
+                                            isSelected
+                                                ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface-container-high scale-110'
+                                                : 'border border-outline-variant hover:scale-105'
+                                        }`}
+                                    />
+                                );
+                            })}
+                        </div>
+
+                        {/* Stroke / Eraser Width Slider */}
+                        <div className="flex items-center gap-2 pr-2.5 sm:pr-3 border-r border-outline-variant">
+                            <span className="font-label text-label-sm text-on-surface-variant">Width</span>
+                            <input
+                                type="range"
+                                min={1}
+                                max={isEraser ? 60 : 25}
+                                value={currentStrokeSize}
+                                onChange={(e) => {
+                                    const val = Number(e.target.value);
+                                    if (isEraser) setEraserSize(val);
+                                    else setBrushSize(val);
+                                }}
+                                aria-label="Stroke width"
+                                className="w-20 accent-primary-container cursor-pointer"
+                            />
+                            <span className="font-mono text-mono-sm text-on-surface tabular-nums w-8">
+                                {currentStrokeSize}px
+                            </span>
+                        </div>
+
+                        {/* Atomic Undo / Redo */}
+                        <div className="flex items-center gap-1 pr-2.5 sm:pr-3 border-r border-outline-variant">
+                            <button
+                                type="button"
+                                onClick={handleUndo}
+                                disabled={localHistory.length === 0}
+                                title="Undo Full Stroke"
+                                aria-label="Undo last stroke"
+                                className="p-2 rounded text-on-surface hover:bg-surface-bright disabled:text-outline disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[18px]">undo</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleRedo}
+                                disabled={redoStack.length === 0}
+                                title="Redo Full Stroke"
+                                aria-label="Redo stroke"
+                                className="p-2 rounded text-on-surface hover:bg-surface-bright disabled:text-outline disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[18px]">redo</span>
+                            </button>
+                        </div>
+
+                        {/* Board Actions: Clear & Export PNG */}
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setClearDialogOpen(true)}
+                                title="Clear Whiteboard"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-error-container text-on-error-container hover:brightness-110 font-label text-label-md transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete_sweep</span>
+                                <span>Clear</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleDownload}
+                                title="Export High-Res PNG"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-md transition-colors duration-state-change"
+                            >
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                                <span>Export PNG</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* High-Resolution Vector Canvas */}
+                <canvas
+                    ref={canvasRef}
+                    onMouseDown={startDrawing}
+                    onMouseMove={draw}
+                    onMouseUp={stopDrawing}
+                    onMouseLeave={stopDrawing}
+                    onTouchStart={startDrawingTouch}
+                    onTouchMove={drawTouch}
+                    onTouchEnd={stopDrawing}
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        touchAction: 'none',
+                        cursor: isEraser ? 'crosshair' : activeTool === 'pen' ? 'crosshair' : 'default',
+                        display: 'block',
+                    }}
+                />
+            </div>
+
+            {/* Clear Confirmation Alert Dialog */}
+            {clearDialogOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="clear-title"
+                    aria-describedby="clear-desc"
+                >
+                    <div className="fixed inset-0 bg-surface-dim/80 backdrop-blur-sm" onClick={() => setClearDialogOpen(false)}></div>
+                    <div className="relative z-10 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant p-6 max-w-md w-full shadow-2xl">
+                        <header className="mb-3">
+                            <h2 id="clear-title" className="font-headline text-headline-sm text-on-surface">
+                                Clear Whiteboard?
+                            </h2>
+                        </header>
+                        <div id="clear-desc" className="mb-6">
+                            <p className="font-body text-body-md text-on-surface-variant">
+                                This will completely erase all drawing paths and shapes for everyone in the room. This action cannot be undone.
+                            </p>
+                        </div>
+                        <footer className="flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setClearDialogOpen(false)}
+                                className="px-4 py-2 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-bright transition-colors duration-state-change"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    handleClear();
+                                    setClearDialogOpen(false);
+                                }}
+                                className="px-4 py-2 rounded bg-error-container text-on-error-container font-label text-label-lg hover:brightness-110 transition-colors duration-state-change"
+                            >
+                                Clear Everything
+                            </button>
+                        </footer>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
