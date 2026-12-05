@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conference Archives &amp; AI Insights — OmniMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B4C5FF',
+        'on-primary': '#002A78',
+        'primary-container': '#2563EB',
+        'on-primary-container': '#EEEFFF',
+        'secondary': '#4EDEA3',
+        'on-secondary': '#003824',
+        'secondary-container': '#006C49',
+        'on-secondary-container': '#BEFFDB',
+        'tertiary': '#FFB596',
+        'on-tertiary': '#581E00',
+        'tertiary-container': '#BC4800',
+        'on-tertiary-container': '#FFEDE6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#101319',
+        'on-background': '#E1E2EB',
+        'surface': '#101319',
+        'surface-dim': '#0B0E14',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'on-surface-variant': '#C3C6D7',
+        'outline': '#8D90A0',
+        'outline-variant': '#2C303D',
+        'whiteboard-surface': '#F8FAFC',
+        'on-whiteboard-surface': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-surface/95 border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <a href="#home" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+          </a>
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Conference Archives</h1>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Recorded sessions, live transcripts, and AI-synthesized insights.</p>
+          </div>
+        </div>
+
+        <div class="inline-flex items-center gap-2 self-start sm:self-center px-3.5 py-1.5 rounded-full bg-surface-container-high border border-outline-variant">
+          <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">folder_managed</span>
+          <span id="total-count-badge" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">3 Total Meetings</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Archives Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div id="archives-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+
+        <!-- Card 1: AI Summary Exists -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-surface-container border border-outline-variant p-6 flex flex-col justify-between gap-5">
+          <header class="flex items-start justify-between gap-3">
+            <div class="flex flex-col gap-1.5">
+              <span class="font-mono text-mono-md text-primary bg-primary-container/20 px-2.5 py-1 rounded self-start" data-design-text-token="mono-md">eng-arch-402</span>
+              <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">05/12/2026 • 10:00 - 10:45</p>
+            </div>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting record deleted.&#39;)" title="Delete record" aria-label="Delete meeting record" class="p-2 rounded text-outline hover:text-error hover:bg-surface-container-high transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
+          </header>
+
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            WebRTC SFU failover review, latency benchmarks, and Q4 European relay capacity sign-off.
+          </p>
+
+          <footer class="flex items-center gap-3 pt-4 border-t border-outline-variant">
+            <button type="button" onclick="document.getElementById(&#39;ai-insights-modal&#39;).showModal()" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-lg">View AI Summary</span>
+            </button>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting info &amp; AI insights copied.&#39;)" aria-label="Copy meeting info" class="p-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright">
+              <span class="material-symbols-outlined text-[18px]">content_copy</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 2: Transcript Exists, No Summary Yet -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-surface-container border border-outline-variant p-6 flex flex-col justify-between gap-5">
+          <header class="flex items-start justify-between gap-3">
+            <div class="flex flex-col gap-1.5">
+              <span class="font-mono text-mono-md text-primary bg-primary-container/20 px-2.5 py-1 rounded self-start" data-design-text-token="mono-md">prod-ops-819</span>
+              <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">04/12/2026 • 14:15 - 14:52</p>
+            </div>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting record deleted.&#39;)" title="Delete record" aria-label="Delete meeting record" class="p-2 rounded text-outline hover:text-error hover:bg-surface-container-high transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
+          </header>
+
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Transcript captured (37m). Ready to extract executive summary, action items, and decisions.
+          </p>
+
+          <footer class="flex items-center gap-3 pt-4 border-t border-outline-variant">
+            <button type="button" id="gen-btn" onclick="generateSummary(this)" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary-container text-on-secondary-container hover:brightness-110 font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">psychology</span>
+              <span data-design-text-token="label-lg">Generate Summary</span>
+            </button>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting metadata copied.&#39;)" aria-label="Copy meeting info" class="p-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright">
+              <span class="material-symbols-outlined text-[18px]">content_copy</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 3: No Transcript Recorded (Disabled) -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-surface-container border border-outline-variant p-6 flex flex-col justify-between gap-5">
+          <header class="flex items-start justify-between gap-3">
+            <div class="flex flex-col gap-1.5">
+              <span class="font-mono text-mono-md text-primary bg-primary-container/20 px-2.5 py-1 rounded self-start" data-design-text-token="mono-md">quick-sync-105</span>
+              <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">02/12/2026 • Call Recorded</p>
+            </div>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting record deleted.&#39;)" title="Delete record" aria-label="Delete meeting record" class="p-2 rounded text-outline hover:text-error hover:bg-surface-container-high transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
+          </header>
+
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Brief 4-minute screen-share check-in. No speech-to-text transcript was recorded.
+          </p>
+
+          <footer class="flex items-center gap-3 pt-4 border-t border-outline-variant">
+            <button type="button" disabled class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant cursor-not-allowed font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">subtitles_off</span>
+              <span data-design-text-token="label-lg">No Transcript</span>
+            </button>
+            <button type="button" onclick="showArchiveToast(&#39;Meeting metadata copied.&#39;)" aria-label="Copy meeting info" class="p-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright">
+              <span class="material-symbols-outlined text-[18px]">content_copy</span>
+            </button>
+          </footer>
+        </article>
+
+      </div>
+    </main>
+
+    <!-- AI Meeting Insights Modal -->
+    <dialog id="ai-insights-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="ai-modal-title" class="rounded-lg bg-surface-container-high text-on-surface border border-outline-variant p-0 max-w-2xl w-full shadow-2xl backdrop:bg-surface-dim/80">
+      <header class="flex items-start justify-between gap-4 p-6 border-b border-outline-variant">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded bg-primary-container/25 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+          </span>
+          <div>
+            <h2 id="ai-modal-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">AI Meeting Insights</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">eng-arch-402 • 05/12/2026</p>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById(&#39;ai-insights-modal&#39;).close()" aria-label="Close modal" class="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-bright">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </header>
+
+      <div class="p-6 max-h-[614px] overflow-y-auto flex flex-col gap-6" data-stitch-vh="max-h-[614px]===max-h-[60vh]">
+        <section class="flex flex-col gap-2">
+          <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">Executive Summary</h3>
+          <ul class="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+            <li>Validated EU-West SFU mesh failover at 11ms average round-trip latency under simulated packet loss.</li>
+            <li>Confirmed 48kHz Opus spatial audio pipeline meets enterprise clarity benchmarks across mobile and desktop clients.</li>
+          </ul>
+        </section>
+
+        <section class="flex flex-col gap-2">
+          <h3 class="font-title text-title-md text-secondary" data-design-text-token="title-md">Action Items</h3>
+          <ul class="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+            <li><strong>Marcus Chen:</strong> Deploy updated TURN/STUN fallback configuration to staging by Thursday 17:00.</li>
+            <li><strong>Elena Vance:</strong> Sign off on Q4 EU-West relay capacity allocation before Friday&#39;s production rollout.</li>
+          </ul>
+        </section>
+
+        <section class="flex flex-col gap-2">
+          <h3 class="font-title text-title-md text-tertiary" data-design-text-token="title-md">Key Decisions</h3>
+          <ul class="list-disc pl-5 flex flex-col gap-1.5 font-body text-body-md text-on-surface">
+            <li>Locked WebRTC SFU failover threshold at 15ms for all enterprise-tier rooms.</li>
+            <li>Approved real-time whiteboard PNG export as default artifact format in Conference Archives.</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="flex items-center justify-end gap-3 p-6 border-t border-outline-variant bg-surface-container">
+        <button type="button" onclick="document.getElementById(&#39;ai-insights-modal&#39;).close()" class="px-4 py-2 rounded bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-bright">
+          <span data-design-text-token="label-lg">Close</span>
+        </button>
+        <button type="button" onclick="showArchiveToast(&#39;AI Insights copied to clipboard.&#39;); document.getElementById(&#39;ai-insights-modal&#39;).close()" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:brightness-110">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+          <span data-design-text-token="label-lg">Copy Insights</span>
+        </button>
+      </footer>
+    </dialog>
+
+    <!-- Snackbar Notification -->
+    <div id="archive-toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-md bg-surface-container-high border border-outline-variant shadow-2xl" role="status">
+      <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">check_circle</span>
+      <span id="archive-toast-msg" class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Copied to clipboard.</span>
+    </div>
+
+  </div>
+
+  <script>
+    function showArchiveToast(msg) {
+      const t = document.getElementById('archive-toast');
+      document.getElementById('archive-toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2800);
+    }
+    function generateSummary(btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="w-4 h-4 border-2 border-on-secondary-container/30 border-t-on-secondary-container rounded-full animate-spin"></span><span>Analyzing...</span>';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.className = 'flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container hover:brightness-110 font-label text-label-lg';
+        btn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span><span>View AI Summary</span>';
+        btn.onclick = () => document.getElementById('ai-insights-modal').showModal();
+        showArchiveToast('AI Meeting Summary generated.');
+      }, 1000);
+    }
+  </script>
+
+
+</body></html>

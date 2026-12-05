@@ -1,0 +1,427 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conference Hub — OmniMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B4C5FF',
+        'on-primary': '#002A78',
+        'primary-container': '#2563EB',
+        'on-primary-container': '#EEEFFF',
+        'secondary': '#4EDEA3',
+        'on-secondary': '#003824',
+        'secondary-container': '#006C49',
+        'on-secondary-container': '#BEFFDB',
+        'tertiary': '#FFB596',
+        'on-tertiary': '#581E00',
+        'tertiary-container': '#BC4800',
+        'on-tertiary-container': '#FFEDE6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#101319',
+        'on-background': '#E1E2EB',
+        'surface': '#101319',
+        'surface-dim': '#0B0E14',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'on-surface-variant': '#C3C6D7',
+        'outline': '#8D90A0',
+        'outline-variant': '#2C303D',
+        'whiteboard-surface': '#F8FAFC',
+        'on-whiteboard-surface': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface/95 border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Brand + Edition -->
+        <div class="flex items-center gap-3">
+          <a href="#home" class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+            </span>
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">OmniMeet</span>
+          </a>
+          <span class="hidden sm:inline-flex font-mono text-mono-sm text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded border border-outline-variant" data-design-text-token="mono-sm">Studio v2.4</span>
+        </div>
+
+        <!-- Live System Telemetry + Clock -->
+        <div class="hidden lg:flex items-center gap-4 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-secondary"></span>
+            <span class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">MESH READY • 12ms</span>
+          </div>
+          <span class="text-outline-variant">|</span>
+          <span id="live-clock" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">02:08:42</span>
+        </div>
+
+        <!-- Desktop Actions & Profile Dropdown -->
+        <div class="hidden md:flex items-center gap-3">
+          <a href="#history" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">history</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">History &amp; Logs</span>
+          </a>
+
+          <div class="relative">
+            <button type="button" onclick="toggleProfileMenu()" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change">
+              <span class="relative w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md">
+                E
+                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-surface-container-high"></span>
+              </span>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">elena.vance</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-md bg-surface-container-high border border-outline-variant shadow-2xl p-2 z-40">
+              <div class="px-3 py-2 border-b border-outline-variant mb-1">
+                <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">elena.vance</p>
+                <p class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Active Host Session</p>
+              </div>
+              <a href="#history" class="flex items-center gap-2.5 px-3 py-2 rounded text-on-surface hover:bg-surface-bright font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="body-md">Conference History</span>
+              </a>
+              <button type="button" onclick="toggleProfileMenu()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-error hover:bg-error-container/30 font-body text-body-md text-left">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                <span data-design-text-token="body-md">Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Drawer Toggle -->
+        <button type="button" onclick="toggleMobileNav(true)" aria-label="Open workspace menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-high text-on-surface border border-outline-variant">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col justify-center gap-6">
+
+      <!-- Personalized Greeting -->
+      <section class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+          Good morning, elena.vance
+        </h1>
+        <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">
+          Start an instant WebRTC room or join an existing session by code.
+        </p>
+      </section>
+
+      <!-- Main Split Grid: Launch Hub + Pre-Flight Studio Preview -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left: Meeting Launch & Join Hub (7 cols) -->
+        <div class="lg:col-span-7 rounded-md bg-surface-container-low border border-outline-variant p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div class="flex flex-col gap-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-outline-variant">
+              <div class="flex flex-col gap-1">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Instant Conference</h2>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Generate a secure room and enter the pre-call lobby.</p>
+              </div>
+              <button type="button" onclick="generateRoomCode()" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary-container text-on-primary-container hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">video_call</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">New Meeting</span>
+              </button>
+            </div>
+
+            <!-- Join with Meeting Code / URL -->
+            <div class="flex flex-col gap-3">
+              <label for="room-code-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+                Join with Meeting Code or URL
+              </label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1 flex items-center">
+                  <input id="room-code-input" type="text" value="eng-arch-402" oninput="updateJoinState()" placeholder="Enter room code or paste URL" class="w-full pl-3.5 pr-28 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary font-mono text-mono-md">
+                  <div class="absolute right-2 flex items-center gap-1">
+                    <button type="button" id="copy-code-btn" onclick="copyRoomCode()" title="Copy room code" aria-label="Copy room code" class="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+                      <span id="copy-icon" class="material-symbols-outlined text-[18px]">content_copy</span>
+                    </button>
+                    <button type="button" onclick="pasteRoomCode()" title="Paste from clipboard" aria-label="Paste from clipboard" class="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]">content_paste</span>
+                    </button>
+                    <button type="button" onclick="generateRoomCode()" title="Generate random room ID" aria-label="Generate random room ID" class="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]">shuffle</span>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" id="join-room-btn" class="px-6 py-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Join</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Capability Highlights Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-outline-variant">
+            <div class="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">speed</span>
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">&lt;15ms Ultra-Low Latency</span>
+            </div>
+            <div class="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">shield_lock</span>
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">P2P Mesh E2E Encrypted</span>
+            </div>
+            <div class="rounded bg-surface-container p-3 border border-outline-variant flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">graphic_eq</span>
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">48kHz AI Spatial Clarity</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Pre-Flight Studio Preview Widget (5 cols) -->
+        <div class="lg:col-span-5 rounded-md bg-surface-container-low border border-outline-variant p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Pre-Flight Studio Preview</h2>
+            <span class="font-mono text-mono-sm text-secondary bg-secondary-container/30 px-2.5 py-0.5 rounded-full" data-design-text-token="mono-sm">99.8% UPLINK</span>
+          </div>
+
+          <!-- Video Preview Stage -->
+          <div class="relative rounded-md overflow-hidden bg-surface-container-lowest border border-outline-variant aspect-video flex items-center justify-center">
+            <img id="studio-cam-feed" src="https://lh3.googleusercontent.com/aida/ALJJyrAlf_uGk9egwK2dRllug8XYWW-3EkoPHMOHgiq2Z1CSHSxQEuFdFYffafc079tkcJ4vinh-fOEtMYZWdX26cX2DupRrbMkVxUoCTWjMpUnGoDo8DsO6O8xTIukZytE877xPSOcgZys7XiUUwf1AV9L_LYjcUKtD66ZacHx3SKxjwX8EeanuT7rX-pxBjSWkbzbJWKqSPj9VnySx0H3Wy3mUBImE0z54AwE7ravsB4Y_FMFd" alt="Local studio camera preview" class="w-full h-full object-cover">
+            <div id="studio-cam-off" class="hidden flex-col items-center justify-center gap-2 p-6 text-center">
+              <div class="w-16 h-16 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-headline text-headline-md text-on-surface">E</div>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Camera Off</span>
+            </div>
+
+            <!-- Local Identity Tag -->
+            <div class="absolute top-3 left-3 px-2.5 py-1 rounded bg-surface-dim/85 border border-outline-variant flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-secondary"></span>
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">elena.vance</span>
+            </div>
+
+            <!-- Live Audio Spectrum Indicator -->
+            <div class="absolute bottom-3 right-3 px-2.5 py-1.5 rounded bg-surface-dim/85 border border-outline-variant flex items-end gap-1 h-7" aria-label="Audio signal level">
+              <span class="w-1 h-2 bg-secondary rounded-sm"></span>
+              <span class="w-1 h-4 bg-secondary rounded-sm"></span>
+              <span class="w-1 h-3 bg-secondary rounded-sm"></span>
+              <span class="w-1 h-2 bg-secondary/60 rounded-sm"></span>
+            </div>
+          </div>
+
+          <!-- Hardware Toggles -->
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="studio-mic-btn" onclick="toggleStudioMic()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change">
+              <span id="studio-mic-icon" class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">mic</span>
+              <span id="studio-mic-label" class="font-label text-label-md" data-design-text-token="label-md">Mic Live</span>
+            </button>
+            <button type="button" id="studio-cam-btn" onclick="toggleStudioCam()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change">
+              <span id="studio-cam-icon" class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">videocam</span>
+              <span id="studio-cam-label" class="font-label text-label-md" data-design-text-token="label-md">Camera Live</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="hub-mobile-drawer" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="Workspace navigation">
+      <div class="fixed inset-0 bg-surface-dim/80" onclick="toggleMobileNav(false)"></div>
+      <div class="fixed inset-y-0 right-0 w-72 bg-surface-container-high border-l border-outline-variant p-6 flex flex-col justify-between">
+        <div class="flex flex-col gap-6">
+          <div class="flex items-center justify-between">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">OmniMeet</span>
+            <button type="button" onclick="toggleMobileNav(false)" aria-label="Close menu" class="p-1.5 rounded text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          </div>
+          <!-- User Card -->
+          <div class="rounded-md bg-surface-container p-4 border border-outline-variant flex items-center gap-3">
+            <span class="relative w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-lg">
+              E
+              <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-secondary border-2 border-surface-container"></span>
+            </span>
+            <div>
+              <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">elena.vance</p>
+              <p class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Online • 02:08:42</p>
+            </div>
+          </div>
+          <nav class="flex flex-col gap-2">
+            <button type="button" onclick="toggleMobileNav(false); generateRoomCode()" class="w-full py-2.5 px-4 rounded bg-primary-container text-on-primary-container font-label text-label-lg text-left flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">video_call</span>
+              <span data-design-text-token="label-lg">Start Instant Meeting</span>
+            </button>
+            <a href="#history" class="w-full py-2.5 px-4 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-lg flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+              <span data-design-text-token="label-lg">Meeting History</span>
+            </a>
+          </nav>
+        </div>
+        <button type="button" class="w-full py-2.5 px-4 rounded bg-error-container/30 text-error font-label text-label-lg text-left flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Logout</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function toggleProfileMenu() {
+      document.getElementById('profile-dropdown').classList.toggle('hidden');
+    }
+    function toggleMobileNav(open) {
+      const el = document.getElementById('hub-mobile-drawer');
+      if (open) el.classList.remove('hidden'); else el.classList.add('hidden');
+    }
+    function updateJoinState() {
+      const val = document.getElementById('room-code-input').value.trim();
+      document.getElementById('join-room-btn').disabled = !val;
+    }
+    function generateRoomCode() {
+      const prefixes = ['eng-sync', 'arch-rev', 'prod-ops', 'core-rtc'];
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const n = Math.floor(100 + Math.random() * 900);
+      document.getElementById('room-code-input').value = `${p}-${n}`;
+      updateJoinState();
+    }
+    function copyRoomCode() {
+      const icon = document.getElementById('copy-icon');
+      icon.textContent = 'check';
+      icon.classList.add('text-secondary');
+      setTimeout(() => {
+        icon.textContent = 'content_copy';
+        icon.classList.remove('text-secondary');
+      }, 1500);
+    }
+    function pasteRoomCode() {
+      document.getElementById('room-code-input').value = 'omnimeet.io/q4-roadmap-819';
+      updateJoinState();
+    }
+    let micOn = true;
+    function toggleStudioMic() {
+      micOn = !micOn;
+      const btn = document.getElementById('studio-mic-btn');
+      const icon = document.getElementById('studio-mic-icon');
+      const label = document.getElementById('studio-mic-label');
+      if (micOn) {
+        icon.textContent = 'mic';
+        icon.className = 'material-symbols-outlined text-[18px] text-secondary';
+        label.textContent = 'Mic Live';
+        btn.classList.remove('bg-error-container', 'text-on-error-container');
+      } else {
+        icon.textContent = 'mic_off';
+        icon.className = 'material-symbols-outlined text-[18px] text-on-error-container';
+        label.textContent = 'Mic Muted';
+        btn.classList.add('bg-error-container', 'text-on-error-container');
+      }
+    }
+    let camOn = true;
+    function toggleStudioCam() {
+      camOn = !camOn;
+      const feed = document.getElementById('studio-cam-feed');
+      const off = document.getElementById('studio-cam-off');
+      const icon = document.getElementById('studio-cam-icon');
+      const label = document.getElementById('studio-cam-label');
+      const btn = document.getElementById('studio-cam-btn');
+      if (camOn) {
+        feed.classList.remove('hidden');
+        off.classList.add('hidden');
+        off.classList.remove('flex');
+        icon.textContent = 'videocam';
+        icon.className = 'material-symbols-outlined text-[18px] text-secondary';
+        label.textContent = 'Camera Live';
+        btn.classList.remove('bg-error-container', 'text-on-error-container');
+      } else {
+        feed.classList.add('hidden');
+        off.classList.remove('hidden');
+        off.classList.add('flex');
+        icon.textContent = 'videocam_off';
+        icon.className = 'material-symbols-outlined text-[18px] text-on-error-container';
+        label.textContent = 'Camera Off';
+        btn.classList.add('bg-error-container', 'text-on-error-container');
+      }
+    }
+    setInterval(() => {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }, 1000);
+  </script>
+
+
+</body></html>

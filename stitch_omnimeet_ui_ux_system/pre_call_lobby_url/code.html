@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Call Green Room Lobby — OmniMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B4C5FF',
+        'on-primary': '#002A78',
+        'primary-container': '#2563EB',
+        'on-primary-container': '#EEEFFF',
+        'secondary': '#4EDEA3',
+        'on-secondary': '#003824',
+        'secondary-container': '#006C49',
+        'on-secondary-container': '#BEFFDB',
+        'tertiary': '#FFB596',
+        'on-tertiary': '#581E00',
+        'tertiary-container': '#BC4800',
+        'on-tertiary-container': '#FFEDE6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#101319',
+        'on-background': '#E1E2EB',
+        'surface': '#101319',
+        'surface-dim': '#0B0E14',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'on-surface-variant': '#C3C6D7',
+        'outline': '#8D90A0',
+        'outline-variant': '#2C303D',
+        'whiteboard-surface': '#F8FAFC',
+        'on-whiteboard-surface': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between px-4 py-4 sm:px-6 lg:px-8" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Room Context Header -->
+    <header class="max-w-6xl w-full mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+        </span>
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">OmniMeet</span>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+        <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ROOM</span>
+        <span class="font-mono text-mono-md text-primary" data-design-text-token="mono-md">eng-arch-402</span>
+      </div>
+    </header>
+
+    <!-- Main Green Room Stage -->
+    <main class="max-w-6xl w-full mx-auto my-4 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+      <!-- Left: Camera & Audio Preview Stage (7 cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div class="relative rounded-lg overflow-hidden bg-surface-container-lowest border border-outline-variant aspect-video flex items-center justify-center shadow-2xl">
+          <img id="lobby-video" src="https://lh3.googleusercontent.com/aida/ALJJyrAlf_uGk9egwK2dRllug8XYWW-3EkoPHMOHgiq2Z1CSHSxQEuFdFYffafc079tkcJ4vinh-fOEtMYZWdX26cX2DupRrbMkVxUoCTWjMpUnGoDo8DsO6O8xTIukZytE877xPSOcgZys7XiUUwf1AV9L_LYjcUKtD66ZacHx3SKxjwX8EeanuT7rX-pxBjSWkbzbJWKqSPj9VnySx0H3Wy3mUBImE0z54AwE7ravsB4Y_FMFd" alt="Local camera preview" class="w-full h-full object-cover">
+
+          <!-- Camera-Off State -->
+          <div id="lobby-cam-off" class="hidden flex-col items-center justify-center gap-3 p-6 text-center">
+            <div class="w-20 h-20 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-headline text-headline-lg text-on-surface">E</div>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Camera is currently turned off</p>
+          </div>
+
+          <!-- Top-Left Hardware Readiness Status -->
+          <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-surface-dim/85 border border-outline-variant flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-secondary"></span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">1080p HD • Hardware Ready</span>
+          </div>
+
+          <!-- Anchored Hardware Controls -->
+          <div class="absolute bottom-4 inset-x-0 flex items-center justify-center gap-3">
+            <button type="button" id="lobby-mic-btn" onclick="toggleLobbyMic()" aria-label="Toggle microphone" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-high/95 text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change">
+              <span id="lobby-mic-icon" class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">mic</span>
+              <span id="lobby-mic-text" class="font-label text-label-md" data-design-text-token="label-md">Mic On</span>
+            </button>
+
+            <button type="button" id="lobby-cam-btn" onclick="toggleLobbyCam()" aria-label="Toggle camera" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-high/95 text-on-surface border border-outline-variant hover:bg-surface-bright transition-colors duration-state-change">
+              <span id="lobby-cam-icon" class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">videocam</span>
+              <span id="lobby-cam-text" class="font-label text-label-md" data-design-text-token="label-md">Camera On</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Join Form (5 cols) -->
+      <section class="lg:col-span-5 rounded-lg bg-surface-container border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+        <div class="flex flex-col gap-1.5">
+          <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Ready to Connect?</h1>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Verify your audio and video before entering <span class="font-mono text-mono-md text-primary">eng-arch-402</span>.
+          </p>
+        </div>
+
+        <form onsubmit="return false;" class="flex flex-col gap-5">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Display Name</span>
+            <input id="display-name-input" type="text" value="Elena Vance" oninput="validateDisplayName()" placeholder="Enter your name" required class="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest text-on-surface placeholder-outline border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary font-body text-body-md">
+            <span class="font-body text-body-sm text-outline" data-design-text-token="body-sm">Required to join the room. Press Enter to connect.</span>
+          </label>
+
+          <button type="submit" id="join-meeting-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary-container text-on-primary-container hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Join Meeting Now</span>
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-outline-variant flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-on-surface-variant">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">verified_user</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">End-to-End Encrypted WebRTC Session</span>
+          </div>
+          <button type="button" onclick="showPermissionAlert()" class="font-label text-label-sm text-outline hover:text-on-surface underline">
+            Test Alert
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Permission-Denied Toast -->
+    <div id="perm-toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-md bg-error-container border border-error/50 shadow-2xl" role="alert">
+      <span class="material-symbols-outlined text-[18px] text-on-error-container" aria-hidden="true">warning</span>
+      <span class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">Camera or microphone access blocked. Check browser permissions.</span>
+      <button type="button" onclick="document.getElementById(&#39;perm-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Dismiss alert" class="text-on-error-container">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+
+    <footer class="max-w-6xl w-full mx-auto text-center">
+      <p class="font-mono text-mono-sm text-outline" data-design-text-token="mono-sm">WEBRTC PRE-CALL DIAGNOSTICS • 48KHZ OPUS</p>
+    </footer>
+
+  </div>
+
+  <script>
+    let lobbyMic = true;
+    function toggleLobbyMic() {
+      lobbyMic = !lobbyMic;
+      const btn = document.getElementById('lobby-mic-btn');
+      const icon = document.getElementById('lobby-mic-icon');
+      const text = document.getElementById('lobby-mic-text');
+      if (lobbyMic) {
+        icon.textContent = 'mic';
+        icon.className = 'material-symbols-outlined text-[20px] text-secondary';
+        text.textContent = 'Mic On';
+        btn.classList.remove('bg-error-container', 'text-on-error-container');
+      } else {
+        icon.textContent = 'mic_off';
+        icon.className = 'material-symbols-outlined text-[20px] text-on-error-container';
+        text.textContent = 'Muted';
+        btn.classList.add('bg-error-container', 'text-on-error-container');
+      }
+    }
+    let lobbyCam = true;
+    function toggleLobbyCam() {
+      lobbyCam = !lobbyCam;
+      const vid = document.getElementById('lobby-video');
+      const off = document.getElementById('lobby-cam-off');
+      const btn = document.getElementById('lobby-cam-btn');
+      const icon = document.getElementById('lobby-cam-icon');
+      const text = document.getElementById('lobby-cam-text');
+      if (lobbyCam) {
+        vid.classList.remove('hidden');
+        off.classList.add('hidden');
+        off.classList.remove('flex');
+        icon.textContent = 'videocam';
+        icon.className = 'material-symbols-outlined text-[20px] text-secondary';
+        text.textContent = 'Camera On';
+        btn.classList.remove('bg-error-container', 'text-on-error-container');
+      } else {
+        vid.classList.add('hidden');
+        off.classList.remove('hidden');
+        off.classList.add('flex');
+        icon.textContent = 'videocam_off';
+        icon.className = 'material-symbols-outlined text-[20px] text-on-error-container';
+        text.textContent = 'Camera Off';
+        btn.classList.add('bg-error-container', 'text-on-error-container');
+      }
+    }
+    function validateDisplayName() {
+      const val = document.getElementById('display-name-input').value.trim();
+      document.getElementById('join-meeting-btn').disabled = !val;
+    }
+    function showPermissionAlert() {
+      const el = document.getElementById('perm-toast');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+  </script>
+
+
+</body></html>
